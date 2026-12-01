@@ -31,7 +31,7 @@ const OUTPUT: PreviewOutput = "view";
 export const react: Language = {
   id: "react",
   label: "React",
-  highlight: "tsx",
+  editor: { grammar: "tsx", tabSize: 2, blockOpeners: "{([" },
   template: TEMPLATE,
   output: OUTPUT,
   compile: (source) =>

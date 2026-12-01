@@ -116,7 +116,7 @@ export function SnippetPanes({
           />
           <ResizablePanel defaultSize="50%" minSize="10%" className={card}>
             <CodeEditor
-              language={language.highlight}
+              settings={language.editor}
               value={code}
               onValueChange={onCodeChange}
               className="size-full"

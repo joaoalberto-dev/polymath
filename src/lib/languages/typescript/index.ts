@@ -17,7 +17,7 @@ const OUTPUT: PreviewOutput = "console";
 export const typescript: Language = {
   id: "typescript",
   label: "TypeScript",
-  highlight: "ts",
+  editor: { grammar: "ts", tabSize: 2, blockOpeners: "{([" },
   template: TEMPLATE,
   output: OUTPUT,
   compile: (source) => compileModule(source, { jsx: false, importMap: {}, externals: [] }),

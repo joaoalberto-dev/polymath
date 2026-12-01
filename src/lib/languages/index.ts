@@ -2,7 +2,7 @@ import type { Language, LanguageId } from "./language";
 import { react } from "./react";
 import { typescript } from "./typescript";
 
-export type { Language, LanguageId } from "./language";
+export type { EditorSettings, Language, LanguageId } from "./language";
 
 export const LANGUAGES = { react, typescript } satisfies Record<LanguageId, Language>;
 

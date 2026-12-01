@@ -1,13 +1,13 @@
 "use client";
 
 import { highlight } from "@tanstack/highlight";
+import type { EditorSettings } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 
 type CodeEditorProps = {
   value: string;
   onValueChange: (value: string) => void;
-  language: string;
-  tabSize?: number;
+  settings: EditorSettings;
   label?: string;
   className?: string;
 };
@@ -15,13 +15,12 @@ type CodeEditorProps = {
 export function CodeEditor({
   value,
   onValueChange,
-  language,
-  tabSize = 2,
+  settings: { grammar, tabSize, blockOpeners },
   label = "Code",
   className,
 }: CodeEditorProps) {
   // A trailing newline would collapse in <pre>, so pad it to keep both layers the same height.
-  const html = highlight(value.endsWith("\n") ? `${value} ` : value, { lang: language }).html;
+  const html = highlight(value.endsWith("\n") ? `${value} ` : value, { lang: grammar }).html;
   const indent = " ".repeat(tabSize);
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -43,7 +42,7 @@ export function CodeEditor({
       const currentIndent = /^[ \t]*/.exec(text.slice(lineStart, selectionStart))?.[0] ?? "";
       const before = text[selectionStart - 1];
       const after = text[textarea.selectionEnd];
-      const opens = before !== undefined && "{([".includes(before);
+      const opens = before !== undefined && blockOpeners.includes(before);
       const caretBetweenPair =
         opens && after !== undefined && after === { "{": "}", "(": ")", "[": "]" }[before];
       if (caretBetweenPair) {
