@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { buildPreviewDocument } from "@/lib/preview-document";
+import type { Language } from "@/lib/languages";
 import { isPreviewEvent, type PreviewMessage } from "@/lib/preview-protocol";
 import type { Theme } from "@/lib/theme";
-import { transpile } from "@/lib/transpile";
 import { cn } from "@/lib/utils";
 
-const PREVIEW_DOCUMENT = buildPreviewDocument();
-
 type PreviewProps = {
+  language: Language;
   code: string;
   consoleVisible: boolean;
   theme: Theme;
@@ -18,6 +16,7 @@ type PreviewProps = {
 };
 
 export function Preview({
+  language,
   code,
   consoleVisible,
   theme,
@@ -39,12 +38,12 @@ export function Preview({
 
   useEffect(() => {
     if (!ready) return;
-    const result = transpile(code);
+    const result = language.compile(code);
     send(
       iframeRef.current,
       result.ok ? { type: "run", code: result.code } : { type: "error", message: result.error },
     );
-  }, [code, ready]);
+  }, [language, code, ready]);
 
   useEffect(() => {
     if (ready) send(iframeRef.current, { type: "console", visible: consoleVisible });
@@ -59,7 +58,7 @@ export function Preview({
       ref={iframeRef}
       title="Preview"
       sandbox="allow-scripts"
-      srcDoc={PREVIEW_DOCUMENT}
+      srcDoc={language.previewDocument}
       className={cn("size-full border-0 bg-background", className)}
     />
   );

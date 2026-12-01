@@ -15,6 +15,7 @@ import {
   widthFromDrag,
   widthFromKey,
 } from "@/lib/pane-layout";
+import type { Language } from "@/lib/languages";
 import type { Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ const PREVIEW_DEBOUNCE_MS = 150;
 const SIDES: readonly Side[] = ["left", "right"];
 
 type SnippetPanesProps = {
+  language: Language;
   code: string;
   onCodeChange: (code: string) => void;
   layout: PaneLayout;
@@ -33,6 +35,7 @@ type SnippetPanesProps = {
 };
 
 export function SnippetPanes({
+  language,
   code,
   onCodeChange,
   layout,
@@ -94,6 +97,7 @@ export function SnippetPanes({
         <ResizablePanelGroup orientation="vertical" className="h-full">
           <ResizablePanel defaultSize="50%" minSize="10%" className={card}>
             <Preview
+              language={language}
               code={previewCode}
               consoleVisible={consoleVisible}
               theme={theme}
@@ -111,7 +115,12 @@ export function SnippetPanes({
             )}
           />
           <ResizablePanel defaultSize="50%" minSize="10%" className={card}>
-            <CodeEditor value={code} onValueChange={onCodeChange} className="size-full" />
+            <CodeEditor
+              settings={language.editor}
+              value={code}
+              onValueChange={onCodeChange}
+              className="size-full"
+            />
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>

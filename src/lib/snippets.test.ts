@@ -10,12 +10,13 @@ import {
   type SnippetAction,
   snippetReducer,
 } from "./snippets";
+import { LANGUAGES } from "@/lib/languages";
 import { memoryStorage } from "@/test/memory-storage";
 
 describe("snippets storage", () => {
   test("round-trips snippets", () => {
     const storage = memoryStorage();
-    const snippets = [createSnippet("A", "1"), createSnippet("B", "2")];
+    const snippets = [createSnippet("A", "react", "1"), createSnippet("B", "react", "2")];
     saveSnippets(storage, snippets);
     expect(loadSnippets(storage)).toEqual(snippets);
   });
@@ -38,11 +39,27 @@ describe("snippets storage", () => {
     const storage = memoryStorage({ "polymath:snippets": JSON.stringify([legacy]) });
     expect(loadSnippets(storage)).toEqual([{ ...legacy, shared: false }]);
   });
+
+  test("loads snippets saved before languages existed as React", () => {
+    const { language: _, ...legacy } = createSnippet("legacy");
+    const storage = memoryStorage({ "polymath:snippets": JSON.stringify([legacy]) });
+    expect(loadSnippets(storage)).toEqual([{ ...legacy, language: "react" }]);
+  });
+
+  test("drops snippets in a language this version does not know", () => {
+    const known = createSnippet("known");
+    const storage = memoryStorage({
+      "polymath:snippets": JSON.stringify([known, { ...known, id: "x", language: "cobol" }]),
+    });
+    expect(loadSnippets(storage)).toEqual([known]);
+  });
 });
 
+const languageId = fc.constantFrom(...Object.values(LANGUAGES).map((language) => language.id));
 const snippet = fc.record({
   id: fc.constantFrom("a", "b", "c", "d"),
   title: fc.string(),
+  language: languageId,
   code: fc.string(),
   updatedAt: fc.nat(),
   shared: fc.boolean(),
@@ -115,7 +132,11 @@ describe("snippetReducer", () => {
 
   test("open activates a new shared snippet", () => {
     const local = createSnippet("Local");
-    const opened = openSharedSnippet({ title: "Local", code: local.code });
+    const opened = openSharedSnippet({
+      title: "Local",
+      language: local.language,
+      code: local.code,
+    });
     const state = snippetReducer(createCollection([local], local), {
       type: "open",
       snippet: opened,
@@ -129,18 +150,29 @@ describe("snippetReducer", () => {
         fc.uniqueArray(snippet, { selector: (s) => s.id }),
         snippet,
         fc.string(),
+        languageId,
         fc.string(),
-        (stored, fallback, title, code) => {
+        (stored, fallback, title, language, code) => {
           const before = createCollection(stored, fallback);
           const open = () =>
-            ({ type: "open", snippet: openSharedSnippet({ title, code }) }) as const;
+            ({ type: "open", snippet: openSharedSnippet({ title, language, code }) }) as const;
           const once = snippetReducer(before, open());
           const twice = snippetReducer(once, open());
           expect(twice).toEqual(once);
-          expect(activeSnippet(twice)).toMatchObject({ title, code, shared: true });
+          expect(activeSnippet(twice)).toMatchObject({ title, language, code, shared: true });
         },
       ),
     );
+  });
+
+  test("open never reuses a shared snippet in another language", () => {
+    const shared = openSharedSnippet({ title: "Same", language: "react", code: "same" });
+    const opened = openSharedSnippet({ title: "Same", language: "typescript", code: "same" });
+    const state = snippetReducer(createCollection([shared], shared), {
+      type: "open",
+      snippet: opened,
+    });
+    expect(state).toEqual({ snippets: [opened, shared], activeId: opened.id });
   });
 
   test("deleting the active snippet activates the first remaining one", () => {

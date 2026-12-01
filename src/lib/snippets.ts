@@ -1,9 +1,11 @@
+import { DEFAULT_LANGUAGE, isLanguageId, LANGUAGES, type LanguageId } from "./languages";
 import type { SharedSnippet } from "./share";
 import { type KeyValueStorage, readStored, writeStored } from "./storage";
 
 export type Snippet = {
   id: string;
   title: string;
+  language: LanguageId;
   code: string;
   updatedAt: number;
   shared: boolean;
@@ -11,38 +13,36 @@ export type Snippet = {
 
 const STORAGE_KEY = "polymath:snippets";
 
-export const DEFAULT_CODE = `import { useState } from "react";
-
-export default function App() {
-  const [count, setCount] = useState(0);
-
-  console.log("render", count);
-
-  return (
-    <button onClick={() => setCount(count + 1)}>
-      Clicked {count} times
-    </button>
-  );
-}
-`;
-
-export function createSnippet(title = "Untitled", code = DEFAULT_CODE): Snippet {
-  return { id: crypto.randomUUID(), title, code, updatedAt: Date.now(), shared: false };
+export function createSnippet(
+  title = "Untitled",
+  language: LanguageId = DEFAULT_LANGUAGE.id,
+  code = LANGUAGES[language].template,
+): Snippet {
+  return { id: crypto.randomUUID(), title, language, code, updatedAt: Date.now(), shared: false };
 }
 
-export function openSharedSnippet({ title, code }: SharedSnippet): Snippet {
-  return { ...createSnippet(title, code), shared: true };
+export function openSharedSnippet({ title, language, code }: SharedSnippet): Snippet {
+  return { ...createSnippet(title, language, code), shared: true };
 }
 
+/** Snippets saved before sharing existed are local; before languages existed, React. */
 function parseSnippet(value: unknown): Snippet[] {
   if (typeof value !== "object" || value === null) return [];
-  const { id, title, code, updatedAt, shared = false } = value as Record<string, unknown>;
+  const {
+    id,
+    title,
+    language = DEFAULT_LANGUAGE.id,
+    code,
+    updatedAt,
+    shared = false,
+  } = value as Record<string, unknown>;
   return typeof id === "string" &&
     typeof title === "string" &&
+    isLanguageId(language) &&
     typeof code === "string" &&
     typeof updatedAt === "number" &&
     typeof shared === "boolean"
-    ? [{ id, title, code, updatedAt, shared }]
+    ? [{ id, title, language, code, updatedAt, shared }]
     : [];
 }
 
@@ -99,9 +99,13 @@ export function snippetReducer(state: SnippetCollection, action: SnippetAction):
         ? state
         : { snippets: [action.snippet, ...state.snippets], activeId: action.snippet.id };
     case "open": {
-      const { title, code } = action.snippet;
+      const { title, language, code } = action.snippet;
       const existing = state.snippets.find(
-        (snippet) => snippet.shared && snippet.title === title && snippet.code === code,
+        (snippet) =>
+          snippet.shared &&
+          snippet.title === title &&
+          snippet.language === language &&
+          snippet.code === code,
       );
       return existing
         ? { ...state, activeId: existing.id }

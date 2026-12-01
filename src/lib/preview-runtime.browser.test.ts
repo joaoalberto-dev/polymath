@@ -58,11 +58,7 @@ describe("createModuleImporter", () => {
   });
 });
 
-const App = () => null;
-const Old = () => null;
-const New = () => null;
-
-type FakeRoot = { container: HTMLElement; rendered: unknown[]; unmounted: boolean };
+type FakeMount = { loaded: unknown; root: HTMLElement; unmounted: boolean };
 
 function createRuntime() {
   const listeners: { message?: (message: PreviewMessage) => void; error?: (e: unknown) => void } =
@@ -78,7 +74,7 @@ function createRuntime() {
     console: document.createElement("div"),
     error: document.createElement("pre"),
   };
-  const roots: FakeRoot[] = [];
+  const mounts: FakeMount[] = [];
   const modules = new Map<string, () => Promise<unknown>>();
   const consoleSink = {
     log: vi.fn<Console["log"]>(),
@@ -89,22 +85,21 @@ function createRuntime() {
   };
   const nativeLog = consoleSink.log;
   const timers = { clear: vi.fn<() => void>() };
-  const env: PreviewRuntimeEnv = {
+  const env: PreviewRuntimeEnv<unknown> = {
     host,
     elements,
     console: consoleSink,
-    createElement: (type) => ({ type }),
-    createRoot: (container) => {
-      const root: FakeRoot = { container, rendered: [], unmounted: false };
-      roots.push(root);
-      return {
-        render: (children) => void root.rendered.push(children),
-        unmount: () => void (root.unmounted = true),
-      };
-    },
     formatValue,
     timers,
-    importModule: (code) => modules.get(code)?.() ?? Promise.reject(new Error(`no module ${code}`)),
+    executor: {
+      load: (code) => modules.get(code)?.() ?? Promise.reject(new Error(`no module ${code}`)),
+      mount: (loaded, { root }) => {
+        if (loaded instanceof Error) throw loaded;
+        const mount: FakeMount = { loaded, root, unmounted: false };
+        mounts.push(mount);
+        return { unmount: () => void (mount.unmounted = true) };
+      },
+    },
   };
   startPreviewRuntime(env);
 
@@ -113,7 +108,7 @@ function createRuntime() {
     listeners.message(message);
   }
 
-  return { env, elements, posted, roots, modules, nativeLog, timers, send, listeners };
+  return { env, elements, posted, mounts, modules, nativeLog, timers, send, listeners };
 }
 
 describe("startPreviewRuntime", () => {
@@ -121,36 +116,23 @@ describe("startPreviewRuntime", () => {
     expect(createRuntime().posted).toEqual([{ type: "ready" }]);
   });
 
-  test("renders a default-exported component", async () => {
+  test("mounts what the executor loaded into the root", async () => {
     const runtime = createRuntime();
-    runtime.modules.set("app", async () => ({ default: App }));
+    runtime.modules.set("app", async () => "app");
     runtime.send({ type: "run", code: "app" });
-    await vi.waitFor(() => expect(runtime.roots).toHaveLength(1));
-    expect(runtime.roots[0]?.rendered).toEqual([{ type: App }]);
-    expect(runtime.roots[0]?.container).toBe(runtime.elements.root);
-  });
-
-  test("runs modules without a component and renders nothing", async () => {
-    const runtime = createRuntime();
-    runtime.modules.set("script", async () => ({ value: 1 }));
-    runtime.modules.set("data", async () => ({ default: 42 }));
-    runtime.send({ type: "run", code: "script" });
-    runtime.send({ type: "run", code: "data" });
-    await nextFrame();
-    expect(runtime.roots).toHaveLength(0);
+    await vi.waitFor(() => expect(runtime.mounts).toHaveLength(1));
+    expect(runtime.mounts[0]).toMatchObject({ loaded: "app", root: runtime.elements.root });
     expect(runtime.elements.error.hidden).toBe(true);
-    expect(runtime.elements.root.dataset.result).toBe("no-component");
   });
 
-  test("clears the no-component marker when the next run starts", async () => {
+  test("clears the result marker when the next run starts", async () => {
     const runtime = createRuntime();
-    runtime.modules.set("script", async () => ({ value: 1 }));
-    runtime.modules.set("app", async () => ({ default: App }));
-    runtime.send({ type: "run", code: "script" });
-    await vi.waitFor(() => expect(runtime.elements.root.dataset.result).toBe("no-component"));
+    runtime.modules.set("app", async () => "app");
+    runtime.elements.root.dataset.result = "no-component";
     runtime.send({ type: "run", code: "app" });
     expect(runtime.elements.root.dataset.result).toBeUndefined();
-    await vi.waitFor(() => expect(runtime.roots).toHaveLength(1));
+    await vi.waitFor(() => expect(runtime.mounts).toHaveLength(1));
+    runtime.elements.root.dataset.result = "no-component";
     runtime.send({ type: "error", message: "SyntaxError" });
     expect(runtime.elements.root.dataset.result).toBeUndefined();
   });
@@ -159,26 +141,25 @@ describe("startPreviewRuntime", () => {
     const runtime = createRuntime();
     runtime.modules.set(
       "old",
-      () => new Promise((resolve) => setTimeout(() => resolve({ default: Old }), 30)),
+      () => new Promise((resolve) => setTimeout(() => resolve("old"), 30)),
     );
-    runtime.modules.set("new", async () => ({ default: New }));
+    runtime.modules.set("new", async () => "new");
     runtime.send({ type: "run", code: "old" });
     runtime.send({ type: "run", code: "new" });
     await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(runtime.roots.map((root) => root.rendered)).toEqual([[{ type: New }]]);
+    expect(runtime.mounts.map((mount) => mount.loaded)).toEqual(["new"]);
   });
 
-  test("each run clears timers and unmounts the previous component", async () => {
+  test("each run clears timers and unmounts the previous run", async () => {
     const runtime = createRuntime();
-    runtime.modules.set("app", async () => ({ default: () => null }));
+    runtime.modules.set("app", async () => "app");
     runtime.send({ type: "run", code: "app" });
-    await vi.waitFor(() => expect(runtime.roots).toHaveLength(1));
+    await vi.waitFor(() => expect(runtime.mounts).toHaveLength(1));
     runtime.send({ type: "run", code: "app" });
-    await vi.waitFor(() => expect(runtime.roots).toHaveLength(2));
-    expect(runtime.roots[0]?.unmounted).toBe(true);
+    await vi.waitFor(() => expect(runtime.mounts).toHaveLength(2));
+    expect(runtime.mounts[0]?.unmounted).toBe(true);
     expect(runtime.timers.clear).toHaveBeenCalledTimes(2);
   });
-
   test("mirrors console output and reports the line count once per task", async () => {
     const runtime = createRuntime();
     runtime.env.console.log("hello", { a: 1 });
@@ -221,6 +202,12 @@ describe("startPreviewRuntime", () => {
     runtime.send({ type: "run", code: "missing" });
     await vi.waitFor(() =>
       expect(runtime.elements.error.textContent).toContain("no module missing"),
+    );
+
+    runtime.modules.set("broken", async () => new SyntaxError("cannot mount"));
+    runtime.send({ type: "run", code: "broken" });
+    await vi.waitFor(() =>
+      expect(runtime.elements.error.textContent).toContain("SyntaxError: cannot mount"),
     );
 
     const thrown = new RangeError("boom");

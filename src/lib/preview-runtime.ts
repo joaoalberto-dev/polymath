@@ -122,26 +122,29 @@ export function formatValue(value: unknown, depth = 0, seen = new WeakSet<object
 
 type ConsoleLevel = "log" | "info" | "warn" | "error" | "debug";
 
-type ReactRoot = { render: (children: unknown) => void; unmount: () => void };
+export type RunTarget = { root: HTMLElement; showError: (error: unknown) => void };
 
-export type PreviewRuntimeEnv = {
+export type MountedRun = { unmount: () => void };
+
+/** How a language turns compiled code into a result in the preview. */
+export type PreviewExecutor<Loaded> = {
+  load: (code: string) => Promise<Loaded>;
+  mount: (loaded: Loaded, target: RunTarget) => MountedRun | undefined;
+};
+
+export type PreviewRuntimeEnv<Loaded> = {
   host: PreviewHost;
   elements: { root: HTMLElement; console: HTMLElement; error: HTMLElement };
   console: Pick<Console, ConsoleLevel>;
-  createElement: (type: unknown) => unknown;
-  createRoot: (
-    container: HTMLElement,
-    options: { onUncaughtError: (error: unknown) => void },
-  ) => ReactRoot;
   formatValue: (value: unknown) => string;
   timers: Pick<TimerTracker, "clear">;
-  importModule: (code: string) => Promise<unknown>;
+  executor: PreviewExecutor<Loaded>;
 };
 
-export function startPreviewRuntime(env: PreviewRuntimeEnv): void {
+export function startPreviewRuntime<Loaded>(env: PreviewRuntimeEnv<Loaded>): void {
   const { host, elements } = env;
   const levels: readonly ConsoleLevel[] = ["log", "info", "warn", "error", "debug"];
-  let run: { id: number; root: ReactRoot | undefined } = { id: 0, root: undefined };
+  let run: { id: number; mounted: MountedRun | undefined } = { id: 0, mounted: undefined };
   let countReport: Promise<void> | undefined;
 
   function reportConsoleCount() {
@@ -160,8 +163,8 @@ export function startPreviewRuntime(env: PreviewRuntimeEnv): void {
 
   function startRun(): number {
     env.timers.clear();
-    run.root?.unmount();
-    run = { id: run.id + 1, root: undefined };
+    run.mounted?.unmount();
+    run = { id: run.id + 1, mounted: undefined };
     elements.root.replaceChildren();
     delete elements.root.dataset.result;
     elements.console.replaceChildren();
@@ -173,24 +176,13 @@ export function startPreviewRuntime(env: PreviewRuntimeEnv): void {
   async function execute(code: string) {
     const id = startRun();
     try {
-      const exports = await env.importModule(code);
+      const loaded = await env.executor.load(code);
       if (id !== run.id) return;
-      const component =
-        typeof exports === "object" && exports !== null && "default" in exports
-          ? exports.default
-          : undefined;
-      if (typeof component !== "function") {
-        elements.root.dataset.result = "no-component";
-        return;
-      }
-      const root = env.createRoot(elements.root, { onUncaughtError: showError });
-      run = { id, root };
-      root.render(env.createElement(component));
+      run = { id, mounted: env.executor.mount(loaded, { root: elements.root, showError }) };
     } catch (error) {
       if (id === run.id) showError(error);
     }
   }
-
   for (const level of levels) {
     const original = env.console[level].bind(env.console);
     env.console[level] = (...args: unknown[]) => {

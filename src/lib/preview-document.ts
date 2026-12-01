@@ -7,29 +7,29 @@ import {
   startPreviewRuntime,
 } from "./preview-runtime";
 
-export const REACT_VERSION = "19.3.0";
-
-export const ESM_CDN = "https://esm.sh";
-
-const react = `${ESM_CDN}/react@${REACT_VERSION}`;
-const reactDom = `${ESM_CDN}/react-dom@${REACT_VERSION}`;
-
-export const IMPORT_MAP: Record<string, string> = {
-  react: react,
-  "react/jsx-runtime": `${react}/jsx-runtime`,
-  "react/jsx-dev-runtime": `${react}/jsx-dev-runtime`,
-  "react-dom": `${reactDom}?external=react`,
-  "react-dom/client": `${reactDom}/client?external=react`,
-};
-
 const TIMERS_GLOBAL = "__polymathTimers";
 
 /** Snippets see the tracked timers, so a new run can cancel the old run's timers. No newline, so error line numbers still match the editor. */
 const SNIPPET_PRELUDE = `const { setTimeout, setInterval, requestAnimationFrame } = globalThis.${TIMERS_GLOBAL};`;
 
-const BOOTSTRAP = /* js */ `
-import { createElement } from "react";
-import { createRoot } from "react-dom/client";
+/** A script expression that imports compiled JavaScript as a module with the tracked timers. */
+export const MODULE_IMPORTER = `(${createModuleImporter})((url) => import(url), ${JSON.stringify(SNIPPET_PRELUDE)})`;
+
+/** Where a run's result appears: a rendered view, or the console alone. */
+export type PreviewOutput = "view" | "console";
+
+/** What a language adds to the preview document. Scripts run inside the iframe. */
+export type PreviewSetup = {
+  output: PreviewOutput;
+  importMap: Record<string, string>;
+  imports: string;
+  executor: string;
+  styles: string;
+};
+
+function bootstrap({ imports, executor }: PreviewSetup): string {
+  return /* js */ `
+${imports}
 
 const timers = (${createTimerTracker})(window);
 globalThis.${TIMERS_GLOBAL} = timers.scoped;
@@ -42,13 +42,12 @@ globalThis.${TIMERS_GLOBAL} = timers.scoped;
     error: document.getElementById("error"),
   },
   console,
-  createElement,
-  createRoot,
   formatValue: ${formatValue},
   timers,
-  importModule: (${createModuleImporter})((url) => import(url), ${JSON.stringify(SNIPPET_PRELUDE)}),
+  executor: ${executor},
 });
 `;
+}
 
 const STYLES = /* css */ `
   :root {
@@ -58,10 +57,6 @@ const STYLES = /* css */ `
   html, body { margin: 0; height: 100%; }
   body { display: flex; flex-direction: column; background: light-dark(#ffffff, #171717); color: CanvasText; }
   #root { flex: 1; overflow: auto; padding: 24px; }
-  #root[data-result="no-component"]::before {
-    content: "Nothing to render. Export a component as default, or open the console to see logs.";
-    color: light-dark(#737373, #a3a3a3); font-size: 13px; line-height: 1.5;
-  }
   #error {
     margin: 16px; padding: 16px; border-radius: 8px;
     background: light-dark(#fef2f2, #2a1215); color: light-dark(#b91c1c, #fca5a5);
@@ -80,22 +75,24 @@ const STYLES = /* css */ `
   #console .warn { background: light-dark(#fffbeb, #2a2210); color: light-dark(#92400e, #fcd34d); }
   #console .error { background: light-dark(#fef2f2, #2a1215); color: light-dark(#b91c1c, #fca5a5); }
   #console .info, #console .debug { color: light-dark(#525252, #a3a3a3); }
+  body[data-output="console"] #root { display: none; }
+  body[data-output="console"] #console { flex: 1; max-height: none; border-top: 0; }
   [hidden] { display: none !important; }
 `;
 
-export function buildPreviewDocument(): string {
+export function buildPreviewDocument(setup: PreviewSetup): string {
   return `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
-<script type="importmap">${JSON.stringify({ imports: IMPORT_MAP })}</script>
-<style>${STYLES}</style>
+<script type="importmap">${JSON.stringify({ imports: setup.importMap })}</script>
+<style>${STYLES}${setup.styles}</style>
 </head>
-<body>
+<body data-output="${setup.output}">
 <pre id="error" hidden></pre>
 <div id="root"></div>
 <div id="console" hidden></div>
-<script type="module">${BOOTSTRAP}</script>
+<script type="module">${bootstrap(setup)}</script>
 </body>
 </html>`;
 }

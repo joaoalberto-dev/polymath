@@ -5,18 +5,21 @@ import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEFAULT_PANE_WIDTH, type ResizeKey, type Side, widthFromKey } from "@/lib/pane-layout";
-import { decodeShare, encodeShare, withHash } from "@/lib/share";
+import { decodeShare, encodeShare, type SharedSnippet, withHash } from "@/lib/share";
 import { Workspace } from "./workspace";
 
 // The preview loads React from esm.sh, so the first run can take a moment.
 const PREVIEW_TIMEOUT = 10_000;
 
+// Pyodide downloads a WebAssembly CPython on the first run.
+const PYTHON_TIMEOUT = 60_000;
+
 /**
  * The preview is a sandboxed (cross-origin) iframe, which `expect.element` cannot read from the
  * test page. Playwright-driven actions can, so hovering doubles as a "is visible" assertion.
  */
-async function expectInPreview(locator: Locator) {
-  await locator.hover({ timeout: PREVIEW_TIMEOUT });
+async function expectInPreview(locator: Locator, timeout = PREVIEW_TIMEOUT) {
+  await locator.hover({ timeout });
 }
 
 function renderWorkspace() {
@@ -27,6 +30,11 @@ function renderWorkspace() {
       </Suspense>
     </TooltipProvider>,
   );
+}
+
+async function newSnippet(screen: Awaited<ReturnType<typeof renderWorkspace>>, language: string) {
+  await screen.getByRole("button", { name: "New snippet" }).click();
+  await page.getByRole("menuitem", { name: language }).click();
 }
 
 beforeEach(() => {
@@ -79,9 +87,33 @@ test("updates the preview as the code changes", async () => {
   await expectInPreview(preview.getByText("plain { a: [1, 2] }"));
 });
 
+test("creates a snippet in the chosen language and shows its console output", async () => {
+  const screen = await renderWorkspace();
+  await expect.element(screen.getByRole("button", { name: /Console/ })).toBeVisible();
+  await newSnippet(screen, "TypeScript");
+
+  await expect
+    .element(screen.getByRole("textbox", { name: "Snippet title" }))
+    .toHaveValue("Snippet 2");
+  await expect.element(screen.getByRole("button", { name: /Console/ })).not.toBeInTheDocument();
+  const preview = page.frameLocator(screen.getByTitle("Preview"));
+  await expectInPreview(preview.getByText("5"));
+
+  await screen
+    .getByRole("textbox", { name: "Code" })
+    .fill("const n: number = 2;\nconsole.log(n * 21);");
+  await expectInPreview(preview.getByText("42"));
+
+  const stored = JSON.parse(localStorage.getItem("polymath:snippets") ?? "[]");
+  expect(stored.map((s: { language: string }) => s.language)).toEqual(["typescript", "react"]);
+
+  await screen.getByRole("button", { name: "Counter" }).click();
+  await expect.element(screen.getByRole("button", { name: /Console/ })).toBeVisible();
+});
+
 test("creates, renames, persists and deletes snippets after confirmation", async () => {
   const screen = await renderWorkspace();
-  await screen.getByRole("button", { name: "New snippet" }).click();
+  await newSnippet(screen, "React");
 
   const title = screen.getByRole("textbox", { name: "Snippet title" });
   await expect.element(title).toHaveValue("Snippet 2");
@@ -113,7 +145,7 @@ test("only shared snippets keep their code in the URL", async () => {
   const sharedHash = location.hash;
   expect(decodeShare(sharedHash)).toMatchObject({ title: "Counter" });
 
-  await screen.getByRole("button", { name: "New snippet" }).click();
+  await newSnippet(screen, "React");
   await expect.poll(() => location.hash).toBe("");
 
   await screen.getByRole("button", { name: "Counter" }).click();
@@ -122,14 +154,18 @@ test("only shared snippets keep their code in the URL", async () => {
   await screen.getByRole("textbox", { name: "Code" }).fill("export default () => 1;");
   await expect
     .poll(() => decodeShare(location.hash))
-    .toEqual({ title: "Counter", code: "export default () => 1;" });
+    .toEqual({ title: "Counter", language: "react", code: "export default () => 1;" });
 
   const stored = JSON.parse(localStorage.getItem("polymath:snippets") ?? "[]");
   expect(stored.map((s: { shared: boolean }) => s.shared)).toEqual([false, true]);
 });
 
 test("opens a shared link once, even after reloading", async () => {
-  const shared = { title: "Greeting", code: "export default () => <p>Olá</p>;" };
+  const shared: SharedSnippet = {
+    title: "Greeting",
+    language: "react",
+    code: "export default () => <p>Olá</p>;",
+  };
   history.replaceState(history.state, "", withHash(location.href, encodeShare(shared)));
 
   const first = await renderWorkspace();
@@ -144,7 +180,7 @@ test("opens a shared link once, even after reloading", async () => {
     .toHaveValue("Greeting");
   expect(reloaded.getByRole("button", { name: "Greeting" }).all()).toHaveLength(1);
 
-  location.hash = encodeShare({ title: "Other", code: "" });
+  location.hash = encodeShare({ title: "Other", language: "react", code: "" });
   await expect
     .element(reloaded.getByRole("textbox", { name: "Snippet title" }))
     .toHaveValue("Other");
@@ -181,6 +217,32 @@ test("Tab indents and Enter keeps indentation", async () => {
   await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
   await expect.element(editor).toHaveValue("if (x) {\n  a;\n  b");
 });
+
+test("Python snippets indent by four spaces and open blocks with a colon", async () => {
+  const screen = await renderWorkspace();
+  await newSnippet(screen, "Python");
+  const editor = screen.getByRole("textbox", { name: "Code" });
+  await editor.fill("");
+  await editor.click();
+  await userEvent.keyboard("def f():{Enter}return 1");
+  await expect.element(editor).toHaveValue("def f():\n    return 1");
+});
+
+test(
+  "runs Python snippets and shows tracebacks from the snippet",
+  { timeout: PYTHON_TIMEOUT * 2 },
+  async () => {
+    const screen = await renderWorkspace();
+    await newSnippet(screen, "Python");
+    const preview = page.frameLocator(screen.getByTitle("Preview"));
+    await expectInPreview(preview.getByText("[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]"), PYTHON_TIMEOUT);
+
+    await screen.getByRole("textbox", { name: "Code" }).fill("print('before')\n1 / 0");
+    await expectInPreview(preview.getByText("before"));
+    await expectInPreview(preview.getByText(/ZeroDivisionError: division by zero/));
+    await expect(preview.getByText(/_pyodide/).hover({ timeout: 500 })).rejects.toThrow("Timeout");
+  },
+);
 
 test("centered layout has a draggable width and toggles to full width", async () => {
   const screen = await renderWorkspace();
