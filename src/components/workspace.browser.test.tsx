@@ -137,9 +137,12 @@ test("centered layout has an adjustable width and toggles to full width", async 
   expect(localStorage.getItem("polymath:layout")).toBe('"centered"');
 });
 
+function opacity(handle: Element) {
+  return () => getComputedStyle(handle.firstElementChild!).opacity;
+}
+
 test("resize grips only show when the pointer is near", async () => {
   const screen = await renderWorkspace();
-  const opacity = (handle: Element) => () => getComputedStyle(handle.firstElementChild!).opacity;
 
   const vertical = document.querySelector("[data-slot=resizable-handle]")!;
   const [left, right] = screen.getByRole("separator", { name: "Resize width" }).all();
