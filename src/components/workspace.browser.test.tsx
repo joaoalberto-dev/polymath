@@ -196,3 +196,25 @@ test("property: arrow keys resize the width from the last clicked handle", async
     { numRuns: 10 },
   );
 });
+
+test("cycles the theme from the sidebar footer and persists it", async () => {
+  const screen = await renderWorkspace();
+  const root = document.documentElement;
+  const toggle = screen.getByRole("button", { name: "System theme" });
+  await expect.element(toggle).toBeVisible();
+  expect(toggle.element().closest('[data-sidebar="footer"]')).not.toBeNull();
+
+  await toggle.click();
+  await expect.element(screen.getByRole("button", { name: "Light theme" })).toBeVisible();
+  expect(root.classList.contains("dark")).toBe(false);
+
+  await screen.getByRole("button", { name: "Light theme" }).click();
+  await expect.element(screen.getByRole("button", { name: "Dark theme" })).toBeVisible();
+  expect(root.classList.contains("dark")).toBe(true);
+  expect(root.style.colorScheme).toBe("dark");
+  expect(localStorage.getItem("polymath:theme")).toBe('"dark"');
+
+  await screen.getByRole("button", { name: "Dark theme" }).click();
+  await expect.element(screen.getByRole("button", { name: "System theme" })).toBeVisible();
+  expect(localStorage.getItem("polymath:theme")).toBe('"system"');
+});

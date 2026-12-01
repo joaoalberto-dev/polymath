@@ -11,10 +11,12 @@ import {
 import { use, useEffect, useReducer, useState } from "react";
 import { browser } from "react-dom";
 import { SnippetPanes } from "@/components/snippet-panes";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupAction,
   SidebarGroupContent,
@@ -29,6 +31,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { useStoredState } from "@/hooks/use-stored-state";
+import { useTheme } from "@/hooks/use-theme";
 import { DEFAULT_PANE_WIDTH, isPaneLayout, isPaneWidth } from "@/lib/pane-layout";
 import {
   activeSnippet,
@@ -56,6 +59,7 @@ export function Workspace() {
   const [width, setWidth] = useStoredState("polymath:pane-width", DEFAULT_PANE_WIDTH, isPaneWidth);
   const [consoleVisible, setConsoleVisible] = useStoredState("polymath:console", false, isBoolean);
   const [consoleCount, setConsoleCount] = useState(0);
+  const { preference, setPreference } = useTheme();
 
   return (
     <SidebarProvider className="h-svh min-h-0">
@@ -109,6 +113,9 @@ export function Workspace() {
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
+        <SidebarFooter>
+          <ThemeToggle preference={preference} onPreferenceChange={setPreference} />
+        </SidebarFooter>
       </Sidebar>
 
       <SidebarInset className="min-h-0 overflow-hidden">
