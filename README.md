@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Polymath
 
-## Getting Started
+A playground for practicing JavaScript and React. Write a snippet and see the result as you type.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Snippets**: a sidebar lists every snippet. Create, rename and delete them. They are saved in the browser's `localStorage`.
+- **Live preview**: the result re-renders 150ms after you stop typing.
+  - If the snippet has a default export that is a component, it is rendered.
+  - Plain JavaScript runs too. Use `console.log` to see output.
+  - Syntax and runtime errors are shown in the preview.
+- **Any npm package**: `react` and `react-dom` are built in. Other bare imports, such as `import confetti from "canvas-confetti"`, load from [esm.sh](https://esm.sh).
+- **Minimal editor**: syntax highlighting, Tab / Shift+Tab to indent and outdent, Enter keeps indentation, and native undo.
+- **Console**: hidden by default. The header button shows the number of logged lines and toggles the console panel.
+- **Two layouts**:
+  - **Centered** (default): preview and editor are rounded cards, 600px wide. Drag the grips on either side to change the width, or drag the gap between them to change their heights. Grips appear when the pointer is near them.
+  - **Full width**: preview and editor fill the content area.
+
+  The layout, width and console state are remembered.
+
+## Example
+
+```tsx
+import { useState } from "react";
+
+export default function App() {
+  const [count, setCount] = useState(0);
+
+  console.log("render", count);
+
+  return <button onClick={() => setCount(count + 1)}>Clicked {count} times</button>;
+}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How it works
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. [Sucrase](https://github.com/alangpierce/sucrase) compiles the snippet's TSX/JSX to an ES module in the app. Bare imports other than React are rewritten to esm.sh URLs.
+2. The module is sent with `postMessage` to an iframe with `sandbox="allow-scripts"`. The iframe has an opaque origin, so snippet code cannot reach the app's DOM, storage or cookies.
+3. Inside the iframe, an import map points `react` and `react-dom` to esm.sh. The module is loaded from a blob URL, its default export is rendered, and `console` calls are shown in the console panel.
+4. Timers started by a snippet are cleared before each run, so old code stops producing output.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The editor is a transparent `textarea` layered over code highlighted by [`@tanstack/highlight`](https://tanstack.com/highlight).
 
-## Learn More
+### Limitations
 
-To learn more about Next.js, take a look at the following resources:
+- The preview needs internet access to load React and packages from esm.sh.
+- An infinite loop in a snippet freezes the tab.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Next.js 16, React 19, Tailwind CSS 4, [shadcn/ui](https://ui.shadcn.com) on Base UI, oxlint, oxfmt and Vitest (with browser mode on Playwright).
 
-## Deploy on Vercel
+## Development
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm install
+npm run dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open [http://localhost:3000](http://localhost:3000).
+
+| Script                 | Description                                  |
+| ---------------------- | -------------------------------------------- |
+| `npm run dev`          | Start the dev server                         |
+| `npm run build`        | Production build                             |
+| `npm run lint`         | Lint with oxlint                             |
+| `npm run format`       | Format with oxfmt                            |
+| `npm test`             | Run unit and browser tests in watch mode     |
+| `npm run test:run`     | Run all tests once                           |
+| `npm run test:unit`    | Unit tests only                              |
+| `npm run test:browser` | Browser tests only (Chromium via Playwright) |
+
+Browser tests load React from esm.sh, so they need internet access. Install the Chromium browser once with `npx playwright install chromium`.
+
+## Project structure
+
+```
+src/
+  app/                      Next.js app (layout, page, global styles)
+  components/
+    workspace.tsx           Sidebar, header and snippet state
+    snippet-panes.tsx       Preview/editor layout, width and height resizing
+    code-editor.tsx         Minimal code editor
+    preview.tsx             Sandboxed iframe that runs snippets
+    ui/                     shadcn/ui components
+  hooks/                    Debounce, localStorage state, mobile breakpoint
+  lib/
+    transpile.ts            Snippet → ES module (Sucrase + import rewriting)
+    preview-document.ts     HTML and runtime of the preview iframe
+    snippets.ts             Snippet model and storage
+```
