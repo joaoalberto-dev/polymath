@@ -15,10 +15,6 @@ type PreviewProps = {
   className?: string;
 };
 
-/**
- * Runs a snippet inside a sandboxed iframe. The sandbox has an opaque origin, so snippet code
- * cannot reach the app's DOM, storage or cookies.
- */
 export function Preview({ code, consoleVisible, onConsoleCountChange, className }: PreviewProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);

@@ -12,10 +12,6 @@ type CodeEditorProps = {
   className?: string;
 };
 
-/**
- * Minimal code editor: a transparent textarea layered over syntax-highlighted code.
- * Both layers share font, padding and line height, so the caret lines up with the colored text.
- */
 export function CodeEditor({
   value,
   onValueChange,
@@ -36,7 +32,7 @@ export function CodeEditor({
         event.shiftKey ||
         textarea.value.slice(textarea.selectionStart, textarea.selectionEnd).includes("\n")
       ) {
-        shiftLines(textarea, event.shiftKey ? -1 : 1, indent);
+        shiftLines(textarea, event.shiftKey ? "outdent" : "indent", indent);
       } else {
         insertText(textarea, indent);
       }
@@ -48,8 +44,9 @@ export function CodeEditor({
       const before = text[selectionStart - 1];
       const after = text[textarea.selectionEnd];
       const opens = before !== undefined && "{([".includes(before);
-      if (opens && after !== undefined && after === { "{": "}", "(": ")", "[": "]" }[before]) {
-        // Cursor between a pair of brackets: put the closing one on its own line.
+      const caretBetweenPair =
+        opens && after !== undefined && after === { "{": "}", "(": ")", "[": "]" }[before];
+      if (caretBetweenPair) {
         insertText(textarea, `\n${currentIndent}${indent}\n${currentIndent}`);
         const caret = selectionStart + 1 + currentIndent.length + indent.length;
         textarea.setSelectionRange(caret, caret);
@@ -95,7 +92,6 @@ export function CodeEditor({
   );
 }
 
-/** Inserts text at the selection, keeping the browser's undo history intact. */
 function insertText(textarea: HTMLTextAreaElement, text: string) {
   // execCommand is deprecated but still the only way to edit a textarea with native undo/redo.
   if (!document.execCommand("insertText", false, text)) {
@@ -104,8 +100,11 @@ function insertText(textarea: HTMLTextAreaElement, text: string) {
   }
 }
 
-/** Indents (direction 1) or outdents (direction -1) every line touched by the selection. */
-function shiftLines(textarea: HTMLTextAreaElement, direction: 1 | -1, indent: string) {
+function shiftLines(
+  textarea: HTMLTextAreaElement,
+  direction: "indent" | "outdent",
+  indent: string,
+) {
   const { value, selectionStart, selectionEnd } = textarea;
   const blockStart = value.lastIndexOf("\n", selectionStart - 1) + 1;
   const endsAtLineStart = selectionEnd > selectionStart && value[selectionEnd - 1] === "\n";
@@ -117,7 +116,7 @@ function shiftLines(textarea: HTMLTextAreaElement, direction: 1 | -1, indent: st
   let totalDelta = 0;
   const shifted = lines.map((line, index) => {
     let next = line;
-    if (direction === 1) {
+    if (direction === "indent") {
       next = line.length > 0 ? indent + line : line;
     } else {
       const removable = /^(\t| {1,})/.exec(line)?.[0] ?? "";

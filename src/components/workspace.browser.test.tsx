@@ -4,7 +4,7 @@ import { beforeEach, expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { type ResizeKey, type Side, widthFromKey } from "@/lib/pane-layout";
+import { DEFAULT_PANE_WIDTH, type ResizeKey, type Side, widthFromKey } from "@/lib/pane-layout";
 import { Workspace } from "./workspace";
 
 // The preview loads React from esm.sh, so the first run can take a moment.
@@ -103,34 +103,27 @@ test("Tab indents and Enter keeps indentation", async () => {
   await expect.element(editor).toHaveValue("if (x) {\n  a;\n  b");
 });
 
-test("centered layout has an adjustable width and toggles to full width", async () => {
+test("centered layout has a draggable width and toggles to full width", async () => {
   const screen = await renderWorkspace();
   const panes = screen.getByTestId("snippet-panes");
   const width = () => Math.round(panes.element().getBoundingClientRect().width);
-  expect(width()).toBe(600);
+  expect(width()).toBe(DEFAULT_PANE_WIDTH);
 
-  // Both edges resize symmetrically: 2 × 16px per arrow press.
-  const [left, right] = screen.getByRole("separator", { name: "Resize width" }).all();
-  await userEvent.click(right!);
-  await userEvent.keyboard("{ArrowRight}");
-  await expect.poll(width).toBe(632);
-  await userEvent.click(left!);
-  await userEvent.keyboard("{ArrowRight}{ArrowRight}");
-  await expect.poll(width).toBe(568);
-  expect(localStorage.getItem("polymath:pane-width")).toBe("568");
-
-  // Dragging the right edge 50px to the right grows the centered column by 100px.
+  const [, right] = screen.getByRole("separator", { name: "Resize width" }).all();
   const handle = right!.element();
   const pointer = { pointerId: 1, bubbles: true, clientY: 100 };
+  const dragDistance = 50;
   for (const [type, clientX] of [
     ["pointerdown", 1000],
-    ["pointermove", 1050],
-    ["pointerup", 1050],
+    ["pointermove", 1000 + dragDistance],
+    ["pointerup", 1000 + dragDistance],
   ] as const) {
     handle.dispatchEvent(new PointerEvent(type, { ...pointer, clientX }));
     await nextTask();
   }
-  await expect.poll(width).toBe(668);
+  const dragged = DEFAULT_PANE_WIDTH + 2 * dragDistance;
+  await expect.poll(width).toBe(dragged);
+  expect(localStorage.getItem("polymath:pane-width")).toBe(String(dragged));
 
   await screen.getByRole("button", { name: "Full width layout" }).click();
   const content = panes.element().parentElement!.getBoundingClientRect().width;
@@ -140,7 +133,7 @@ test("centered layout has an adjustable width and toggles to full width", async 
     .not.toBeInTheDocument();
 
   await screen.getByRole("button", { name: "Centered layout" }).click();
-  await expect.poll(width).toBe(668);
+  await expect.poll(width).toBe(dragged);
   expect(localStorage.getItem("polymath:layout")).toBe('"centered"');
 });
 

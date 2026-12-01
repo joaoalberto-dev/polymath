@@ -9,7 +9,6 @@ import {
   startPreviewRuntime,
 } from "./preview-runtime";
 
-/** Rebuilds a function from its source alone, as the preview iframe does. */
 function reviveFromSource<T extends (...args: never[]) => unknown>(fn: T): T {
   const revived: unknown = new Function(`return (${fn.toString()})`)();
   if (typeof revived !== "function") throw new Error(`${fn.name} did not revive to a function`);

@@ -30,17 +30,18 @@ export function clampWidth(width: number, maxWidth: number): number {
 
 const outward = (side: Side): number => (side === "right" ? 1 : -1);
 
-/** The column stays centered, so it grows by twice the distance an edge moves. */
+const EDGES_MOVED_BY_CENTERING = 2;
+
 export function widthFromDrag(
   drag: Extract<WidthDrag, { status: "dragging" }>,
   clientX: number,
   maxWidth: number,
 ): number {
   const edgeMovement = (clientX - drag.startX) * outward(drag.side);
-  return clampWidth(drag.startWidth + edgeMovement * 2, maxWidth);
+  return clampWidth(drag.startWidth + edgeMovement * EDGES_MOVED_BY_CENTERING, maxWidth);
 }
 
 export function widthFromKey(width: number, side: Side, key: ResizeKey, maxWidth: number): number {
   const edgeMovement = (key === "ArrowRight" ? KEYBOARD_STEP : -KEYBOARD_STEP) * outward(side);
-  return clampWidth(width + edgeMovement * 2, maxWidth);
+  return clampWidth(width + edgeMovement * EDGES_MOVED_BY_CENTERING, maxWidth);
 }
