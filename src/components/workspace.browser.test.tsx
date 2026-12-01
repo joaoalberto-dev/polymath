@@ -5,7 +5,7 @@ import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEFAULT_PANE_WIDTH, type ResizeKey, type Side, widthFromKey } from "@/lib/pane-layout";
-import { decodeShare, encodeShare, withHash } from "@/lib/share";
+import { decodeShare, encodeShare, type SharedSnippet, withHash } from "@/lib/share";
 import { Workspace } from "./workspace";
 
 // The preview loads React from esm.sh, so the first run can take a moment.
@@ -122,14 +122,18 @@ test("only shared snippets keep their code in the URL", async () => {
   await screen.getByRole("textbox", { name: "Code" }).fill("export default () => 1;");
   await expect
     .poll(() => decodeShare(location.hash))
-    .toEqual({ title: "Counter", code: "export default () => 1;" });
+    .toEqual({ title: "Counter", language: "react", code: "export default () => 1;" });
 
   const stored = JSON.parse(localStorage.getItem("polymath:snippets") ?? "[]");
   expect(stored.map((s: { shared: boolean }) => s.shared)).toEqual([false, true]);
 });
 
 test("opens a shared link once, even after reloading", async () => {
-  const shared = { title: "Greeting", code: "export default () => <p>Olá</p>;" };
+  const shared: SharedSnippet = {
+    title: "Greeting",
+    language: "react",
+    code: "export default () => <p>Olá</p>;",
+  };
   history.replaceState(history.state, "", withHash(location.href, encodeShare(shared)));
 
   const first = await renderWorkspace();
@@ -144,7 +148,7 @@ test("opens a shared link once, even after reloading", async () => {
     .toHaveValue("Greeting");
   expect(reloaded.getByRole("button", { name: "Greeting" }).all()).toHaveLength(1);
 
-  location.hash = encodeShare({ title: "Other", code: "" });
+  location.hash = encodeShare({ title: "Other", language: "react", code: "" });
   await expect
     .element(reloaded.getByRole("textbox", { name: "Snippet title" }))
     .toHaveValue("Other");
