@@ -69,7 +69,7 @@ export function CodeEditor({
       <div className="relative min-h-full w-max min-w-full">
         <div
           aria-hidden
-          className="pointer-events-none p-4 [&_pre]:m-0 [&_pre]:font-[inherit] [&_pre]:[tab-size:var(--tab-size)]"
+          className="pointer-events-none p-6 [&_pre]:m-0 [&_pre]:font-[inherit] [&_pre]:[tab-size:var(--tab-size)]"
           style={{ "--tab-size": tabSize } as React.CSSProperties}
           // oxlint-disable-next-line react/no-danger -- output of the highlighter, which escapes the code
           dangerouslySetInnerHTML={{ __html: html }}
@@ -84,7 +84,7 @@ export function CodeEditor({
           autoComplete="off"
           autoCorrect="off"
           wrap="off"
-          className="absolute inset-0 resize-none overflow-hidden bg-transparent p-4 font-[inherit] whitespace-pre text-transparent caret-(--th-token) outline-none selection:bg-blue-500/25"
+          className="absolute inset-0 resize-none overflow-hidden bg-transparent p-6 font-[inherit] whitespace-pre text-transparent caret-(--th-token) outline-none selection:bg-blue-500/25"
           style={{ tabSize }}
         />
       </div>

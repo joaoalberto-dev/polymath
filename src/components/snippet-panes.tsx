@@ -62,7 +62,7 @@ export function SnippetPanes({
       data-layout={layout}
       className={cn(
         "flex min-h-0 flex-1 justify-center",
-        centered && "bg-muted/50 px-8 py-8",
+        centered && "bg-muted/50 px-10 py-10",
         // Iframes swallow pointer events, which would cut a drag short.
         drag.status === "dragging" && "cursor-ew-resize select-none [&_iframe]:pointer-events-none",
       )}
@@ -104,7 +104,7 @@ export function SnippetPanes({
             withHandle
             className={cn(
               centered && [
-                "bg-transparent aria-[orientation=horizontal]:h-8",
+                "bg-transparent aria-[orientation=horizontal]:h-10",
                 "[&>div]:h-10 [&>div]:opacity-0 [&>div]:transition-opacity",
                 "data-[separator=active]:[&>div]:opacity-100 data-[separator=focus]:[&>div]:opacity-100 data-[separator=hover]:[&>div]:opacity-100",
               ],

@@ -23,6 +23,7 @@ export function ThemeToggle({ preference, onPreferenceChange }: ThemeToggleProps
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton
+          className="h-9 px-3"
           title={`Switch to ${next.toLowerCase()}`}
           onClick={() => onPreferenceChange(nextThemePreference(preference))}
         >
