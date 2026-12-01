@@ -1,13 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createSnippet, loadSnippets, saveSnippets } from "./snippets";
-
-function memoryStorage(initial: Record<string, string> = {}) {
-  const data = new Map(Object.entries(initial));
-  return {
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => void data.set(key, value),
-  };
-}
+import { memoryStorage } from "@/test/memory-storage";
 
 describe("snippets storage", () => {
   test("round-trips snippets", () => {

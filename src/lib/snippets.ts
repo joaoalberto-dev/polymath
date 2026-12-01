@@ -1,3 +1,5 @@
+import { type KeyValueStorage, readStored, writeStored } from "./storage";
+
 export type Snippet = {
   id: string;
   title: string;
@@ -37,19 +39,12 @@ function isSnippet(value: unknown): value is Snippet {
   );
 }
 
-export function loadSnippets(storage: Pick<Storage, "getItem">): Snippet[] {
-  try {
-    const parsed: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter(isSnippet) : [];
-  } catch {
-    return [];
-  }
+const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
+
+export function loadSnippets(storage: KeyValueStorage): Snippet[] {
+  return readStored(storage, STORAGE_KEY, isArray)?.filter(isSnippet) ?? [];
 }
 
-export function saveSnippets(storage: Pick<Storage, "setItem">, snippets: Snippet[]): void {
-  try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(snippets));
-  } catch {
-    // Storage full or unavailable: keep working in memory.
-  }
+export function saveSnippets(storage: KeyValueStorage, snippets: Snippet[]): void {
+  writeStored(storage, STORAGE_KEY, snippets);
 }
