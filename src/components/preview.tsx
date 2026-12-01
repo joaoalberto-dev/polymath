@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buildPreviewDocument } from "@/lib/preview-document";
 import { isPreviewEvent, type PreviewMessage } from "@/lib/preview-protocol";
+import type { Theme } from "@/lib/theme";
 import { transpile } from "@/lib/transpile";
 import { cn } from "@/lib/utils";
 
@@ -11,11 +12,18 @@ const PREVIEW_DOCUMENT = buildPreviewDocument();
 type PreviewProps = {
   code: string;
   consoleVisible: boolean;
+  theme: Theme;
   onConsoleCountChange?: (count: number) => void;
   className?: string;
 };
 
-export function Preview({ code, consoleVisible, onConsoleCountChange, className }: PreviewProps) {
+export function Preview({
+  code,
+  consoleVisible,
+  theme,
+  onConsoleCountChange,
+  className,
+}: PreviewProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -42,13 +50,17 @@ export function Preview({ code, consoleVisible, onConsoleCountChange, className 
     if (ready) send(iframeRef.current, { type: "console", visible: consoleVisible });
   }, [consoleVisible, ready]);
 
+  useEffect(() => {
+    if (ready) send(iframeRef.current, { type: "theme", theme });
+  }, [theme, ready]);
+
   return (
     <iframe
       ref={iframeRef}
       title="Preview"
       sandbox="allow-scripts"
       srcDoc={PREVIEW_DOCUMENT}
-      className={cn("size-full border-0 bg-white", className)}
+      className={cn("size-full border-0 bg-background", className)}
     />
   );
 }

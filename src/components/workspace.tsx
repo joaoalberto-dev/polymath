@@ -59,7 +59,7 @@ export function Workspace() {
   const [width, setWidth] = useStoredState("polymath:pane-width", DEFAULT_PANE_WIDTH, isPaneWidth);
   const [consoleVisible, setConsoleVisible] = useStoredState("polymath:console", false, isBoolean);
   const [consoleCount, setConsoleCount] = useState(0);
-  const { preference, setPreference } = useTheme();
+  const { preference, setPreference, theme } = useTheme();
 
   return (
     <SidebarProvider className="h-svh min-h-0">
@@ -162,6 +162,7 @@ export function Workspace() {
           width={width}
           onWidthChange={setWidth}
           consoleVisible={consoleVisible}
+          theme={theme}
           onConsoleCountChange={setConsoleCount}
         />
       </SidebarInset>

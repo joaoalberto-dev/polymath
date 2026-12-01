@@ -1,7 +1,10 @@
+import type { Theme } from "./theme";
+
 export type PreviewMessage =
   | { type: "run"; code: string }
   | { type: "error"; message: string }
-  | { type: "console"; visible: boolean };
+  | { type: "console"; visible: boolean }
+  | { type: "theme"; theme: Theme };
 
 export type PreviewEvent = { type: "ready" } | { type: "console-count"; count: number };
 
@@ -15,6 +18,8 @@ export function isPreviewMessage(value: unknown): value is PreviewMessage {
       return "message" in value && typeof value.message === "string";
     case "console":
       return "visible" in value && typeof value.visible === "boolean";
+    case "theme":
+      return "theme" in value && (value.theme === "light" || value.theme === "dark");
     default:
       return false;
   }

@@ -15,6 +15,7 @@ import {
   widthFromDrag,
   widthFromKey,
 } from "@/lib/pane-layout";
+import type { Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const PREVIEW_DEBOUNCE_MS = 150;
@@ -27,6 +28,7 @@ type SnippetPanesProps = {
   width: number;
   onWidthChange: (width: number) => void;
   consoleVisible: boolean;
+  theme: Theme;
   onConsoleCountChange: (count: number) => void;
 };
 
@@ -37,6 +39,7 @@ export function SnippetPanes({
   width,
   onWidthChange,
   consoleVisible,
+  theme,
   onConsoleCountChange,
 }: SnippetPanesProps) {
   const previewCode = useDebouncedValue(code, PREVIEW_DEBOUNCE_MS);
@@ -93,6 +96,7 @@ export function SnippetPanes({
             <Preview
               code={previewCode}
               consoleVisible={consoleVisible}
+              theme={theme}
               onConsoleCountChange={onConsoleCountChange}
             />
           </ResizablePanel>

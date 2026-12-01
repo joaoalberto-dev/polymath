@@ -188,6 +188,16 @@ describe("startPreviewRuntime", () => {
     expect(runtime.elements.console.hidden).toBe(true);
   });
 
+  test("switches the color scheme", () => {
+    const runtime = createRuntime();
+    const { style } = runtime.elements.root.ownerDocument.documentElement;
+    runtime.send({ type: "theme", theme: "dark" });
+    expect(style.colorScheme).toBe("dark");
+    runtime.send({ type: "theme", theme: "light" });
+    expect(style.colorScheme).toBe("light");
+    style.colorScheme = "";
+  });
+
   test("shows compile errors, import errors and uncaught errors", async () => {
     const runtime = createRuntime();
     runtime.send({ type: "error", message: "Unexpected token (1:5)" });

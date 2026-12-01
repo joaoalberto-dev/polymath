@@ -6,6 +6,7 @@ const message = fc.oneof(
   fc.record({ type: fc.constant("run"), code: fc.string() }),
   fc.record({ type: fc.constant("error"), message: fc.string() }),
   fc.record({ type: fc.constant("console"), visible: fc.boolean() }),
+  fc.record({ type: fc.constant("theme"), theme: fc.constantFrom("light", "dark") }),
 );
 const event = fc.oneof(
   fc.record({ type: fc.constant("ready") }),
@@ -38,6 +39,7 @@ describe("preview protocol", () => {
   test("rejects messages with a known type but a wrong payload", () => {
     expect(isPreviewMessage({ type: "run", code: 1 })).toBe(false);
     expect(isPreviewMessage({ type: "console" })).toBe(false);
+    expect(isPreviewMessage({ type: "theme", theme: "system" })).toBe(false);
     expect(isPreviewMessage({ type: "ready" })).toBe(false);
     expect(isPreviewEvent({ type: "console-count", count: "1" })).toBe(false);
     expect(isPreviewEvent({ type: "run", code: "" })).toBe(false);

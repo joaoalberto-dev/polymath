@@ -53,22 +53,26 @@ globalThis.${TIMERS_GLOBAL} = timers.scoped;
 const STYLES = /* css */ `
   :root { color-scheme: light; font-family: ui-sans-serif, system-ui, sans-serif; }
   html, body { margin: 0; height: 100%; }
-  body { display: flex; flex-direction: column; }
+  body { display: flex; flex-direction: column; background: Canvas; color: CanvasText; }
   #root { flex: 1; overflow: auto; padding: 16px; }
   #error {
     margin: 12px; padding: 12px; border-radius: 8px;
-    background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;
+    background: light-dark(#fef2f2, #2a1215); color: light-dark(#b91c1c, #fca5a5);
+    border: 1px solid light-dark(#fecaca, #7f1d1d);
     font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap;
   }
   #console {
-    max-height: 40%; overflow: auto; border-top: 1px solid #e5e5e5; background: #fafafa;
+    max-height: 40%; overflow: auto; border-top: 1px solid light-dark(#e5e5e5, #262626);
+    background: light-dark(#fafafa, #171717);
     font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  #console:empty::before { content: "No console output"; display: block; padding: 6px 12px; color: #a3a3a3; }
-  #console .line { padding: 2px 12px; border-bottom: 1px solid #f0f0f0; white-space: pre-wrap; }
-  #console .warn { background: #fffbeb; color: #92400e; }
-  #console .error { background: #fef2f2; color: #b91c1c; }
-  #console .info, #console .debug { color: #525252; }
+  #console:empty::before { content: "No console output"; display: block; padding: 6px 12px; color: light-dark(#a3a3a3, #737373); }
+  #console .line {
+    padding: 2px 12px; border-bottom: 1px solid light-dark(#f0f0f0, #262626); white-space: pre-wrap;
+  }
+  #console .warn { background: light-dark(#fffbeb, #2a2210); color: light-dark(#92400e, #fcd34d); }
+  #console .error { background: light-dark(#fef2f2, #2a1215); color: light-dark(#b91c1c, #fca5a5); }
+  #console .info, #console .debug { color: light-dark(#525252, #a3a3a3); }
   [hidden] { display: none !important; }
 `;
 

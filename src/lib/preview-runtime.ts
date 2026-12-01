@@ -213,6 +213,9 @@ export function startPreviewRuntime(env: PreviewRuntimeEnv): void {
       case "console":
         elements.console.hidden = !message.visible;
         break;
+      case "theme":
+        elements.root.ownerDocument.documentElement.style.colorScheme = message.theme;
+        break;
     }
   });
   host.post({ type: "ready" });
