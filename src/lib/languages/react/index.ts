@@ -1,8 +1,8 @@
 import type { Language } from "@/lib/languages/language";
+import { compileModule } from "@/lib/compile-module";
 import { buildPreviewDocument, MODULE_IMPORTER } from "@/lib/preview-document";
 import { IMPORT_MAP } from "./packages";
 import { createReactExecutor } from "./runtime";
-import { transpile } from "./transpile";
 
 const TEMPLATE = `import { useState } from "react";
 
@@ -30,7 +30,8 @@ export const react: Language = {
   id: "react",
   highlight: "tsx",
   template: TEMPLATE,
-  compile: transpile,
+  compile: (source) =>
+    compileModule(source, { jsx: true, importMap: IMPORT_MAP, externals: ["react", "react-dom"] }),
   previewDocument: buildPreviewDocument({
     importMap: IMPORT_MAP,
     imports: /* js */ `
