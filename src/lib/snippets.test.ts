@@ -165,6 +165,16 @@ describe("snippetReducer", () => {
     );
   });
 
+  test("open never reuses a shared snippet in another language", () => {
+    const shared = openSharedSnippet({ title: "Same", language: "react", code: "same" });
+    const opened = openSharedSnippet({ title: "Same", language: "typescript", code: "same" });
+    const state = snippetReducer(createCollection([shared], shared), {
+      type: "open",
+      snippet: opened,
+    });
+    expect(state).toEqual({ snippets: [opened, shared], activeId: opened.id });
+  });
+
   test("deleting the active snippet activates the first remaining one", () => {
     const first = createSnippet("First");
     const second = createSnippet("Second");
