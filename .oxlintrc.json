@@ -38,9 +38,26 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "react",
+                "message": "lib/ is framework-free domain logic: it must not depend on React, Next.js or UI code."
+              },
+              {
+                "name": "react-dom",
+                "message": "lib/ is framework-free domain logic: it must not depend on React, Next.js or UI code."
+              }
+            ],
             "patterns": [
               {
-                "group": ["@/app/*", "@/components/*", "@/hooks/*", "react", "react-dom", "next/*"],
+                "group": [
+                  "@/app/*",
+                  "@/components/*",
+                  "@/hooks/*",
+                  "react/*",
+                  "react-dom/*",
+                  "next/*"
+                ],
                 "message": "lib/ is framework-free domain logic: it must not depend on React, Next.js or UI code."
               }
             ]
