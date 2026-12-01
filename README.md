@@ -59,18 +59,26 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-| Script                 | Description                                  |
-| ---------------------- | -------------------------------------------- |
-| `npm run dev`          | Start the dev server                         |
-| `npm run build`        | Production build                             |
-| `npm run lint`         | Lint with oxlint                             |
-| `npm run format`       | Format with oxfmt                            |
-| `npm test`             | Run unit and browser tests in watch mode     |
-| `npm run test:run`     | Run all tests once                           |
-| `npm run test:unit`    | Unit tests only                              |
-| `npm run test:browser` | Browser tests only (Chromium via Playwright) |
+| Script                  | Description                                  |
+| ----------------------- | -------------------------------------------- |
+| `npm run dev`           | Start the dev server                         |
+| `npm run build`         | Production build                             |
+| `npm run lint`          | Lint with oxlint                             |
+| `npm run format`        | Format with oxfmt                            |
+| `npm test`              | Run unit and browser tests in watch mode     |
+| `npm run test:run`      | Run all tests once                           |
+| `npm run test:unit`     | Unit tests only                              |
+| `npm run test:browser`  | Browser tests only (Chromium via Playwright) |
+| `npm run test:coverage` | All tests with coverage thresholds           |
+| `npm run check`         | Everything a commit must pass                |
 
 Browser tests load React from esm.sh, so they need internet access. Install the Chromium browser once with `npx playwright install chromium`.
+
+## Contributing
+
+Read the [project rules](AGENTS.md#project-rules) before changing anything. They apply to humans and
+agents alike, and `npm run check` (typecheck, lint, format and tests with coverage) must pass on
+every commit.
 
 ## Project structure
 
