@@ -1,5 +1,12 @@
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
+import { IMPORT_MAP } from "./preview-document";
 import { transpile } from "./transpile";
+
+const packageName = fc
+  .stringMatching(/^(@[a-z][a-z0-9-]{0,8}\/)?[a-z][a-z0-9-]{0,12}(\/[a-z][a-z0-9-]{0,8})?$/)
+  .filter((name) => !(name in IMPORT_MAP));
+const binding = fc.stringMatching(/^[A-Z][A-Za-z]{0,8}$/);
 
 describe("transpile", () => {
   test("compiles JSX with the automatic runtime", () => {
@@ -38,5 +45,26 @@ describe("transpile", () => {
     const result = transpile("const = ;");
     expect(result.ok).toBe(false);
     expect(!result.ok && result.error).toMatch(/\(1:\d+\)/);
+  });
+
+  test("property: unused imports are kept and resolved through esm.sh", () => {
+    fc.assert(
+      fc.property(packageName, binding, (name, local) => {
+        const result = transpile(`import ${local} from "${name}";`);
+        expect(result).toEqual({
+          ok: true,
+          code: expect.stringContaining(`"https://esm.sh/${name}?external=react,react-dom"`),
+        });
+      }),
+    );
+  });
+
+  test("property: import-map specifiers are never rewritten", () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...Object.keys(IMPORT_MAP)), binding, (name, local) => {
+        const result = transpile(`import * as ${local} from "${name}";`);
+        expect(result).toEqual({ ok: true, code: expect.stringContaining(`from "${name}"`) });
+      }),
+    );
   });
 });
