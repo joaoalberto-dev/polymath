@@ -66,6 +66,43 @@
       }
     },
     {
+      "files": ["src/lib/languages/*/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "message": "lib/ is framework-free domain logic: it must not depend on React, Next.js or UI code."
+              },
+              {
+                "name": "react-dom",
+                "message": "lib/ is framework-free domain logic: it must not depend on React, Next.js or UI code."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@/app/*",
+                  "@/components/*",
+                  "@/hooks/*",
+                  "react/*",
+                  "react-dom/*",
+                  "next/*"
+                ],
+                "message": "lib/ is framework-free domain logic: it must not depend on React, Next.js or UI code."
+              },
+              {
+                "group": ["@/lib/languages", "@/lib/languages/**", "!@/lib/languages/language"],
+                "message": "A language is a self-contained strategy: it may depend on the Language interface and shared lib/ code, never on another language or the registry."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/hooks/**"],
       "rules": {
         "no-restricted-imports": [

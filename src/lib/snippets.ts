@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE } from "./languages";
 import type { SharedSnippet } from "./share";
 import { type KeyValueStorage, readStored, writeStored } from "./storage";
 
@@ -11,22 +12,7 @@ export type Snippet = {
 
 const STORAGE_KEY = "polymath:snippets";
 
-export const DEFAULT_CODE = `import { useState } from "react";
-
-export default function App() {
-  const [count, setCount] = useState(0);
-
-  console.log("render", count);
-
-  return (
-    <button onClick={() => setCount(count + 1)}>
-      Clicked {count} times
-    </button>
-  );
-}
-`;
-
-export function createSnippet(title = "Untitled", code = DEFAULT_CODE): Snippet {
+export function createSnippet(title = "Untitled", code = DEFAULT_LANGUAGE.template): Snippet {
   return { id: crypto.randomUUID(), title, code, updatedAt: Date.now(), shared: false };
 }
 

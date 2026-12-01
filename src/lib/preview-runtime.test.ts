@@ -8,12 +8,7 @@ import {
   formatValue,
   startPreviewRuntime,
 } from "./preview-runtime";
-
-function reviveFromSource<T extends (...args: never[]) => unknown>(fn: T): T {
-  const revived: unknown = new Function(`return (${fn.toString()})`)();
-  if (typeof revived !== "function") throw new Error(`${fn.name} did not revive to a function`);
-  return revived as T;
-}
+import { reviveFromSource } from "@/test/revive-from-source";
 
 describe("formatValue", () => {
   test("property: never throws and matches its serialized copy", () => {

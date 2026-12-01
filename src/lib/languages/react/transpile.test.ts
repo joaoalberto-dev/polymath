@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { IMPORT_MAP } from "./preview-document";
+import { IMPORT_MAP } from "./packages";
 import { transpile } from "./transpile";
 
 const packageName = fc

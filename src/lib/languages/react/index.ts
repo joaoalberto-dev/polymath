@@ -1,0 +1,42 @@
+import type { Language } from "@/lib/languages/language";
+import { buildPreviewDocument, MODULE_IMPORTER } from "@/lib/preview-document";
+import { IMPORT_MAP } from "./packages";
+import { createReactExecutor } from "./runtime";
+import { transpile } from "./transpile";
+
+const TEMPLATE = `import { useState } from "react";
+
+export default function App() {
+  const [count, setCount] = useState(0);
+
+  console.log("render", count);
+
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      Clicked {count} times
+    </button>
+  );
+}
+`;
+
+const STYLES = /* css */ `
+  #root[data-result="no-component"]::before {
+    content: "Nothing to render. Export a component as default, or open the console to see logs.";
+    color: light-dark(#737373, #a3a3a3); font-size: 13px; line-height: 1.5;
+  }
+`;
+
+export const react: Language = {
+  id: "react",
+  highlight: "tsx",
+  template: TEMPLATE,
+  compile: transpile,
+  previewDocument: buildPreviewDocument({
+    importMap: IMPORT_MAP,
+    imports: /* js */ `
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";`,
+    executor: `(${createReactExecutor})({ importModule: ${MODULE_IMPORTER}, createElement, createRoot })`,
+    styles: STYLES,
+  }),
+};

@@ -1,9 +1,8 @@
 import { transform } from "sucrase";
-import { ESM_CDN, IMPORT_MAP } from "./preview-document";
+import type { CompileResult } from "@/lib/languages/language";
+import { ESM_CDN, IMPORT_MAP } from "./packages";
 
-export type TranspileResult = { ok: true; code: string } | { ok: false; error: string };
-
-export function transpile(source: string): TranspileResult {
+export function transpile(source: string): CompileResult {
   try {
     const { code } = transform(source, {
       transforms: ["jsx", "typescript"],

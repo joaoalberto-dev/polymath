@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 type CodeEditorProps = {
   value: string;
   onValueChange: (value: string) => void;
-  language?: string;
+  language: string;
   tabSize?: number;
   label?: string;
   className?: string;
@@ -15,7 +15,7 @@ type CodeEditorProps = {
 export function CodeEditor({
   value,
   onValueChange,
-  language = "tsx",
+  language,
   tabSize = 2,
   label = "Code",
   className,

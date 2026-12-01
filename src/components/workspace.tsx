@@ -35,6 +35,7 @@ import {
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useStoredState } from "@/hooks/use-stored-state";
 import { useTheme } from "@/hooks/use-theme";
+import { DEFAULT_LANGUAGE } from "@/lib/languages";
 import { DEFAULT_PANE_WIDTH, isPaneLayout, isPaneWidth } from "@/lib/pane-layout";
 import { decodeShare, encodeShare, withHash } from "@/lib/share";
 import {
@@ -200,6 +201,7 @@ export function Workspace() {
         </header>
         <SnippetPanes
           key={active.id}
+          language={DEFAULT_LANGUAGE}
           code={active.code}
           onCodeChange={(code) => dispatch({ type: "update", patch: { code }, now: Date.now() })}
           layout={layout}
