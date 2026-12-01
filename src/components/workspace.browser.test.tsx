@@ -75,7 +75,7 @@ test("updates the preview as the code changes", async () => {
   await expectInPreview(preview.getByText("plain { a: [1, 2] }"));
 });
 
-test("creates, renames, persists and deletes snippets", async () => {
+test("creates, renames, persists and deletes snippets after confirmation", async () => {
   const screen = await renderWorkspace();
   await screen.getByRole("button", { name: "New snippet" }).click();
 
@@ -88,8 +88,37 @@ test("creates, renames, persists and deletes snippets", async () => {
   expect(stored.map((s: { title: string }) => s.title)).toEqual(["Arrays", "Counter"]);
 
   await screen.getByRole("button", { name: "Delete Arrays" }).click();
+  const confirm = screen.getByRole("button", { name: "Confirm" });
+  await expect.element(confirm).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(confirm).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("button", { name: "Arrays" })).toBeVisible();
+
+  await screen.getByRole("button", { name: "Delete Arrays" }).click();
+  await confirm.click();
   await expect.element(screen.getByRole("button", { name: "Arrays" })).not.toBeInTheDocument();
   await expect.element(title).toHaveValue("Counter");
+});
+
+test("property: the delete action is vertically centered on the snippet title", async () => {
+  const screen = await renderWorkspace();
+  const title = screen.getByRole("button", { name: "Counter" }).getByText("Counter");
+  const center = (element: Element) => {
+    const { top, height } = element.getBoundingClientRect();
+    return top + height / 2;
+  };
+  const action = () => screen.getByRole("button", { name: /^(Delete Counter|Confirm)$/ }).element();
+
+  await fc.assert(
+    fc.asyncProperty(fc.boolean(), async (confirming) => {
+      await userEvent.keyboard("{Escape}");
+      if (confirming) await screen.getByRole("button", { name: "Delete Counter" }).click();
+      await expect
+        .poll(() => Math.abs(center(action()) - center(title.element())))
+        .toBeLessThanOrEqual(0.5);
+    }),
+    { numRuns: 4 },
+  );
 });
 
 test("Tab indents and Enter keeps indentation", async () => {
