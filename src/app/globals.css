@@ -46,6 +46,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --color-desk: var(--desk);
+  --shadow-page: var(--page-shadow);
 }
 
 :root {
@@ -81,6 +83,8 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --desk: oklch(0.97 0 0);
+  --page-shadow: 0 1px 2px oklch(0 0 0 / 5%), 0 12px 32px -16px oklch(0 0 0 / 16%);
 }
 
 .dark {
@@ -115,11 +119,15 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --desk: oklch(0.115 0 0);
+  --page-shadow: 0 1px 2px oklch(0 0 0 / 40%), 0 12px 32px -16px oklch(0 0 0 / 60%);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
   }
   body {
     @apply bg-background text-foreground;
@@ -127,12 +135,13 @@
   html {
     @apply font-sans;
   }
+  ::selection {
+    background: color-mix(in oklch, var(--foreground) 15%, transparent);
+  }
 }
 
 /* Syntax highlighting (GitHub light/dark, from @tanstack/highlight) */
 :root {
-  --th-foreground: #24292f;
-  --th-background: #ffffff;
   --th-token: #24292f;
   --th-attr: #0550ae;
   --th-code-inline: #953800;
@@ -157,8 +166,6 @@
 }
 
 .dark {
-  --th-foreground: #c9d1d9;
-  --th-background: #0d1117;
   --th-token: #c9d1d9;
   --th-attr: #79c0ff;
   --th-code-inline: #ffa657;

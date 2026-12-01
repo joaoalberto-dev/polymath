@@ -33,7 +33,7 @@ export default defineConfig({
         },
         // Dependencies Vite discovers mid-run trigger a reload that can fail the test file.
         optimizeDeps: {
-          include: ["fast-check"],
+          include: ["fast-check", "next/image"],
         },
         test: {
           name: "browser",

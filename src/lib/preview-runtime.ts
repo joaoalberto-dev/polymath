@@ -163,6 +163,7 @@ export function startPreviewRuntime(env: PreviewRuntimeEnv): void {
     run.root?.unmount();
     run = { id: run.id + 1, root: undefined };
     elements.root.replaceChildren();
+    delete elements.root.dataset.result;
     elements.console.replaceChildren();
     elements.error.hidden = true;
     reportConsoleCount();
@@ -178,7 +179,10 @@ export function startPreviewRuntime(env: PreviewRuntimeEnv): void {
         typeof exports === "object" && exports !== null && "default" in exports
           ? exports.default
           : undefined;
-      if (typeof component !== "function") return;
+      if (typeof component !== "function") {
+        elements.root.dataset.result = "no-component";
+        return;
+      }
       const root = env.createRoot(elements.root, { onUncaughtError: showError });
       run = { id, root };
       root.render(env.createElement(component));

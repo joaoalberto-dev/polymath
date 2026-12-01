@@ -8,6 +8,7 @@ import {
   Share2Icon,
   TerminalIcon,
 } from "lucide-react";
+import Image from "next/image";
 import { use, useEffect, useReducer, useState } from "react";
 import { browser } from "react-dom";
 import { DeleteSnippetAction } from "@/components/delete-snippet-action";
@@ -96,7 +97,15 @@ export function Workspace() {
   return (
     <SidebarProvider className="h-svh min-h-0">
       <Sidebar>
-        <SidebarHeader className="px-5 pt-5 pb-3 font-heading text-sm font-semibold tracking-tight">
+        <SidebarHeader className="flex-row items-center gap-2.5 px-5 pt-5 pb-3 font-heading text-sm font-semibold tracking-tight">
+          <Image
+            src="/icon.png"
+            alt=""
+            width={20}
+            height={20}
+            unoptimized
+            className="rounded-full"
+          />
           Polymath
         </SidebarHeader>
         <SidebarContent>
@@ -157,7 +166,7 @@ export function Workspace() {
               dispatch({ type: "update", patch: { title: event.target.value }, now: Date.now() })
             }
             placeholder="Untitled"
-            className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none"
+            className="-mx-2 h-8 min-w-0 flex-1 rounded-md bg-transparent px-2 text-sm font-medium outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
           />
           <ShareSnippetButton
             onShare={() => {

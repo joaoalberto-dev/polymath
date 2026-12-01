@@ -51,10 +51,17 @@ globalThis.${TIMERS_GLOBAL} = timers.scoped;
 `;
 
 const STYLES = /* css */ `
-  :root { color-scheme: light; font-family: ui-sans-serif, system-ui, sans-serif; }
+  :root {
+    color-scheme: light; font-family: ui-sans-serif, system-ui, sans-serif;
+    scrollbar-color: light-dark(#e5e5e5, #ffffff1a) transparent; scrollbar-width: thin;
+  }
   html, body { margin: 0; height: 100%; }
-  body { display: flex; flex-direction: column; background: Canvas; color: CanvasText; }
+  body { display: flex; flex-direction: column; background: light-dark(#ffffff, #171717); color: CanvasText; }
   #root { flex: 1; overflow: auto; padding: 24px; }
+  #root[data-result="no-component"]::before {
+    content: "Nothing to render. Export a component as default, or open the console to see logs.";
+    color: light-dark(#737373, #a3a3a3); font-size: 13px; line-height: 1.5;
+  }
   #error {
     margin: 16px; padding: 16px; border-radius: 8px;
     background: light-dark(#fef2f2, #2a1215); color: light-dark(#b91c1c, #fca5a5);
