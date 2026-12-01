@@ -75,7 +75,7 @@ test("updates the preview as the code changes", async () => {
   await expectInPreview(preview.getByText("plain { a: [1, 2] }"));
 });
 
-test("creates, renames, persists and deletes snippets", async () => {
+test("creates, renames, persists and deletes snippets after confirmation", async () => {
   const screen = await renderWorkspace();
   await screen.getByRole("button", { name: "New snippet" }).click();
 
@@ -88,6 +88,14 @@ test("creates, renames, persists and deletes snippets", async () => {
   expect(stored.map((s: { title: string }) => s.title)).toEqual(["Arrays", "Counter"]);
 
   await screen.getByRole("button", { name: "Delete Arrays" }).click();
+  const confirm = screen.getByRole("button", { name: "Confirm" });
+  await expect.element(confirm).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(confirm).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("button", { name: "Arrays" })).toBeVisible();
+
+  await screen.getByRole("button", { name: "Delete Arrays" }).click();
+  await confirm.click();
   await expect.element(screen.getByRole("button", { name: "Arrays" })).not.toBeInTheDocument();
   await expect.element(title).toHaveValue("Counter");
 });

@@ -1,15 +1,9 @@
 "use client";
 
-import {
-  FileCodeIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-  PlusIcon,
-  TerminalIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { FileCodeIcon, Maximize2Icon, Minimize2Icon, PlusIcon, TerminalIcon } from "lucide-react";
 import { use, useEffect, useReducer, useState } from "react";
 import { browser } from "react-dom";
+import { DeleteSnippetAction } from "@/components/delete-snippet-action";
 import { SnippetPanes } from "@/components/snippet-panes";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -24,7 +18,6 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
@@ -94,20 +87,16 @@ export function Workspace() {
                       <FileCodeIcon />
                       <span>{snippet.title || "Untitled"}</span>
                     </SidebarMenuButton>
-                    <SidebarMenuAction
-                      showOnHover
-                      title="Delete snippet"
-                      onClick={() =>
+                    <DeleteSnippetAction
+                      title={snippet.title}
+                      onDelete={() =>
                         dispatch({
                           type: "delete",
                           id: snippet.id,
                           replacement: createSnippet("Counter"),
                         })
                       }
-                    >
-                      <Trash2Icon />
-                      <span className="sr-only">Delete {snippet.title}</span>
-                    </SidebarMenuAction>
+                    />
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>
