@@ -64,11 +64,11 @@ export function Workspace() {
   return (
     <SidebarProvider className="h-svh min-h-0">
       <Sidebar>
-        <SidebarHeader className="px-4 py-3 font-heading text-sm font-semibold tracking-tight">
+        <SidebarHeader className="px-5 pt-5 pb-3 font-heading text-sm font-semibold tracking-tight">
           Polymath
         </SidebarHeader>
         <SidebarContent>
-          <SidebarGroup>
+          <SidebarGroup className="px-3">
             <SidebarGroupLabel>Snippets</SidebarGroupLabel>
             <SidebarGroupAction
               title="New snippet"
@@ -87,6 +87,7 @@ export function Workspace() {
                 {snippets.map((snippet) => (
                   <SidebarMenuItem key={snippet.id}>
                     <SidebarMenuButton
+                      className="h-9 px-3"
                       isActive={snippet.id === active.id}
                       onClick={() => dispatch({ type: "select", id: snippet.id })}
                     >
@@ -113,13 +114,13 @@ export function Workspace() {
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
-        <SidebarFooter>
+        <SidebarFooter className="p-3">
           <ThemeToggle preference={preference} onPreferenceChange={setPreference} />
         </SidebarFooter>
       </Sidebar>
 
       <SidebarInset className="min-h-0 overflow-hidden">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
           <SidebarTrigger />
           <input
             aria-label="Snippet title"

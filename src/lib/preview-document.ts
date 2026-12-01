@@ -54,9 +54,9 @@ const STYLES = /* css */ `
   :root { color-scheme: light; font-family: ui-sans-serif, system-ui, sans-serif; }
   html, body { margin: 0; height: 100%; }
   body { display: flex; flex-direction: column; background: Canvas; color: CanvasText; }
-  #root { flex: 1; overflow: auto; padding: 16px; }
+  #root { flex: 1; overflow: auto; padding: 24px; }
   #error {
-    margin: 12px; padding: 12px; border-radius: 8px;
+    margin: 16px; padding: 16px; border-radius: 8px;
     background: light-dark(#fef2f2, #2a1215); color: light-dark(#b91c1c, #fca5a5);
     border: 1px solid light-dark(#fecaca, #7f1d1d);
     font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap;
@@ -66,9 +66,9 @@ const STYLES = /* css */ `
     background: light-dark(#fafafa, #171717);
     font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  #console:empty::before { content: "No console output"; display: block; padding: 6px 12px; color: light-dark(#a3a3a3, #737373); }
+  #console:empty::before { content: "No console output"; display: block; padding: 10px 16px; color: light-dark(#a3a3a3, #737373); }
   #console .line {
-    padding: 2px 12px; border-bottom: 1px solid light-dark(#f0f0f0, #262626); white-space: pre-wrap;
+    padding: 6px 16px; border-bottom: 1px solid light-dark(#f0f0f0, #262626); white-space: pre-wrap;
   }
   #console .warn { background: light-dark(#fffbeb, #2a2210); color: light-dark(#92400e, #fcd34d); }
   #console .error { background: light-dark(#fef2f2, #2a1215); color: light-dark(#b91c1c, #fca5a5); }
