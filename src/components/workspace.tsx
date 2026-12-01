@@ -1,11 +1,17 @@
 "use client";
 
-import { FileCodeIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  FileCodeIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  PlusIcon,
+  TerminalIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { use, useEffect, useState } from "react";
 import { browser } from "react-dom";
-import { CodeEditor } from "@/components/code-editor";
-import { Preview } from "@/components/preview";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { DEFAULT_PANE_WIDTH, type PaneLayout, SnippetPanes } from "@/components/snippet-panes";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -22,10 +28,12 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useStoredState } from "@/hooks/use-stored-state";
 import { createSnippet, loadSnippets, saveSnippets, type Snippet } from "@/lib/snippets";
 
-const PREVIEW_DEBOUNCE_MS = 150;
+const isLayout = (value: unknown): value is PaneLayout => value === "centered" || value === "full";
+const isWidth = (value: unknown): value is number => typeof value === "number" && value > 0;
+const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 
 export function Workspace() {
   use(browser("Snippets are stored in localStorage."));
@@ -38,6 +46,11 @@ export function Workspace() {
   const active = snippets.find((snippet) => snippet.id === activeId) ?? snippets[0];
 
   useEffect(() => saveSnippets(localStorage, snippets), [snippets]);
+
+  const [layout, setLayout] = useStoredState("polymath:layout", "centered", isLayout);
+  const [width, setWidth] = useStoredState("polymath:pane-width", DEFAULT_PANE_WIDTH, isWidth);
+  const [consoleVisible, setConsoleVisible] = useStoredState("polymath:console", false, isBoolean);
+  const [consoleCount, setConsoleCount] = useState(0);
 
   function updateActive(patch: Partial<Pick<Snippet, "title" | "code">>) {
     setSnippets((current) =>
@@ -110,37 +123,43 @@ export function Workspace() {
             placeholder="Untitled"
             className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none"
           />
+          <Button
+            variant={consoleVisible ? "secondary" : "ghost"}
+            size="sm"
+            aria-pressed={consoleVisible}
+            onClick={() => setConsoleVisible(!consoleVisible)}
+          >
+            <TerminalIcon />
+            Console
+            {consoleCount > 0 && (
+              <span className="rounded-full bg-foreground/10 px-1.5 text-xs tabular-nums">
+                {consoleCount}
+              </span>
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={layout === "full" ? "Centered layout" : "Full width layout"}
+            title={layout === "full" ? "Centered layout" : "Full width layout"}
+            onClick={() => setLayout(layout === "full" ? "centered" : "full")}
+          >
+            {layout === "full" ? <Minimize2Icon /> : <Maximize2Icon />}
+          </Button>
         </header>
         {active && (
           <SnippetPanes
             key={active.id}
             code={active.code}
             onCodeChange={(code) => updateActive({ code })}
+            layout={layout}
+            width={width}
+            onWidthChange={setWidth}
+            consoleVisible={consoleVisible}
+            onConsoleCountChange={setConsoleCount}
           />
         )}
       </SidebarInset>
     </SidebarProvider>
-  );
-}
-
-function SnippetPanes({
-  code,
-  onCodeChange,
-}: {
-  code: string;
-  onCodeChange: (code: string) => void;
-}) {
-  const previewCode = useDebouncedValue(code, PREVIEW_DEBOUNCE_MS);
-
-  return (
-    <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
-      <ResizablePanel defaultSize="50%" minSize="10%">
-        <Preview code={previewCode} />
-      </ResizablePanel>
-      <ResizableHandle withHandle />
-      <ResizablePanel defaultSize="50%" minSize="10%">
-        <CodeEditor value={code} onValueChange={onCodeChange} className="size-full" />
-      </ResizablePanel>
-    </ResizablePanelGroup>
   );
 }

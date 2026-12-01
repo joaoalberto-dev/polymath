@@ -37,7 +37,24 @@ test("renders the starter snippet in the preview", async () => {
     .getByRole("button", { name: "Clicked 0 times" })
     .click({ timeout: PREVIEW_TIMEOUT });
   await expectInPreview(preview.getByRole("button", { name: "Clicked 1 times" }));
+});
+
+test("console is hidden until toggled and counts its lines", async () => {
+  const screen = await renderWorkspace();
+  const toggle = screen.getByRole("button", { name: /Console/ });
+  const preview = page.frameLocator(screen.getByTitle("Preview"));
+
+  await preview
+    .getByRole("button", { name: "Clicked 0 times" })
+    .click({ timeout: PREVIEW_TIMEOUT });
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect.element(toggle).toHaveTextContent("Console2");
+  await expect(preview.getByText("render 1").hover({ timeout: 500 })).rejects.toThrow("Timeout");
+
+  await toggle.click();
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
   await expectInPreview(preview.getByText("render 1"));
+  expect(localStorage.getItem("polymath:console")).toBe("true");
 });
 
 test("updates the preview as the code changes", async () => {
@@ -51,6 +68,7 @@ test("updates the preview as the code changes", async () => {
   await editor.fill("export default () => <p>Hello");
   await expectInPreview(preview.getByText(/Unexpected token|Unterminated/));
 
+  await screen.getByRole("button", { name: /Console/ }).click();
   await editor.fill('console.log("plain", { a: [1, 2] });');
   await expectInPreview(preview.getByText("plain { a: [1, 2] }"));
 });
@@ -81,4 +99,59 @@ test("Tab indents and Enter keeps indentation", async () => {
   await expect.element(editor).toHaveValue("if (x) {\n  a;\n    b");
   await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
   await expect.element(editor).toHaveValue("if (x) {\n  a;\n  b");
+});
+
+test("centered layout has an adjustable width and toggles to full width", async () => {
+  const screen = await renderWorkspace();
+  const panes = screen.getByTestId("snippet-panes");
+  const width = () => Math.round(panes.element().getBoundingClientRect().width);
+  expect(width()).toBe(600);
+
+  // Both edges resize symmetrically: 2 × 16px per arrow press.
+  const [left, right] = screen.getByRole("separator", { name: "Resize width" }).all();
+  await userEvent.click(right!);
+  await userEvent.keyboard("{ArrowRight}");
+  await expect.poll(width).toBe(632);
+  await userEvent.click(left!);
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+  await expect.poll(width).toBe(568);
+  expect(localStorage.getItem("polymath:pane-width")).toBe("568");
+
+  // Dragging the right edge 50px to the right grows the centered column by 100px.
+  const handle = right!.element();
+  const pointer = { pointerId: 1, bubbles: true, clientY: 100 };
+  handle.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, clientX: 1000 }));
+  handle.dispatchEvent(new PointerEvent("pointermove", { ...pointer, clientX: 1050 }));
+  handle.dispatchEvent(new PointerEvent("pointerup", { ...pointer, clientX: 1050 }));
+  await expect.poll(width).toBe(668);
+
+  await screen.getByRole("button", { name: "Full width layout" }).click();
+  const content = panes.element().parentElement!.getBoundingClientRect().width;
+  expect(width()).toBe(Math.round(content));
+  await expect
+    .element(screen.getByRole("separator", { name: "Resize width" }))
+    .not.toBeInTheDocument();
+
+  await screen.getByRole("button", { name: "Centered layout" }).click();
+  await expect.poll(width).toBe(668);
+  expect(localStorage.getItem("polymath:layout")).toBe('"centered"');
+});
+
+test("resize grips only show when the pointer is near", async () => {
+  const screen = await renderWorkspace();
+  const opacity = (handle: Element) => () => getComputedStyle(handle.firstElementChild!).opacity;
+
+  const vertical = document.querySelector("[data-slot=resizable-handle]")!;
+  const [left, right] = screen.getByRole("separator", { name: "Resize width" }).all();
+  for (const handle of [vertical, left!.element(), right!.element()]) {
+    expect(opacity(handle)()).toBe("0");
+  }
+
+  await userEvent.hover(page.elementLocator(vertical));
+  await expect.poll(opacity(vertical)).toBe("1");
+
+  await userEvent.hover(right!);
+  await expect.poll(opacity(right!.element())).toBe("1");
+  await expect.poll(opacity(vertical)).toBe("0");
+  expect(opacity(left!.element())()).toBe("0");
 });

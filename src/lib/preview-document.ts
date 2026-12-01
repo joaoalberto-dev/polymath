@@ -15,7 +15,14 @@ export const IMPORT_MAP: Record<string, string> = {
   "react-dom/client": `${reactDom}/client?external=react`,
 };
 
-export type PreviewMessage = { type: "run"; code: string } | { type: "error"; message: string };
+/** Messages the app sends to the preview iframe. */
+export type PreviewMessage =
+  | { type: "run"; code: string }
+  | { type: "error"; message: string }
+  | { type: "console"; visible: boolean };
+
+/** Messages the preview iframe sends to the app. */
+export type PreviewEvent = { type: "ready" } | { type: "console-count"; count: number };
 
 /**
  * Runtime inside the sandboxed iframe. It receives compiled modules via postMessage, imports them
@@ -73,9 +80,20 @@ for (const level of ["log", "info", "warn", "error", "debug"]) {
     line.className = "line " + level;
     line.textContent = args.map((arg) => format(arg)).join(" ");
     consoleEl.append(line);
-    consoleEl.hidden = false;
     consoleEl.scrollTop = consoleEl.scrollHeight;
+    reportConsoleCount();
   };
+}
+
+// Many logs can land in one task (e.g. a loop); report the count once per task.
+let countScheduled = false;
+function reportConsoleCount() {
+  if (countScheduled) return;
+  countScheduled = true;
+  queueMicrotask(() => {
+    countScheduled = false;
+    window.parent.postMessage({ type: "console-count", count: consoleEl.childElementCount }, "*");
+  });
 }
 
 function showError(error) {
@@ -97,7 +115,7 @@ function reset() {
   root = null;
   rootEl.replaceChildren();
   consoleEl.replaceChildren();
-  consoleEl.hidden = true;
+  reportConsoleCount();
   errorEl.hidden = true;
 }
 
@@ -126,6 +144,7 @@ window.addEventListener("message", (event) => {
   const message = event.data;
   if (message?.type === "run") run(message.code);
   if (message?.type === "error") { runId++; reset(); showError(message.message); }
+  if (message?.type === "console") consoleEl.hidden = !message.visible;
 });
 
 window.parent.postMessage({ type: "ready" }, "*");
@@ -145,6 +164,7 @@ const STYLES = /* css */ `
     max-height: 40%; overflow: auto; border-top: 1px solid #e5e5e5; background: #fafafa;
     font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+  #console:empty::before { content: "No console output"; display: block; padding: 6px 12px; color: #a3a3a3; }
   #console .line { padding: 2px 12px; border-bottom: 1px solid #f0f0f0; white-space: pre-wrap; }
   #console .warn { background: #fffbeb; color: #92400e; }
   #console .error { background: #fef2f2; color: #b91c1c; }
