@@ -14,6 +14,7 @@ export function DeleteSnippetAction({ title, onDelete }: { title: string; onDele
       showOnHover={step === "idle"}
       title={step === "idle" ? "Delete snippet" : undefined}
       className={cn(
+        "h-5 -translate-y-1/2 peer-data-[size=default]/menu-button:top-1/2",
         step === "confirming" &&
           "aspect-auto w-auto px-1.5 text-xs font-medium text-destructive hover:text-destructive",
       )}

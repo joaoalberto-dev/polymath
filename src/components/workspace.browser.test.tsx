@@ -100,6 +100,27 @@ test("creates, renames, persists and deletes snippets after confirmation", async
   await expect.element(title).toHaveValue("Counter");
 });
 
+test("property: the delete action is vertically centered on the snippet title", async () => {
+  const screen = await renderWorkspace();
+  const title = screen.getByRole("button", { name: "Counter" }).getByText("Counter");
+  const center = (element: Element) => {
+    const { top, height } = element.getBoundingClientRect();
+    return top + height / 2;
+  };
+  const action = () => screen.getByRole("button", { name: /^(Delete Counter|Confirm)$/ }).element();
+
+  await fc.assert(
+    fc.asyncProperty(fc.boolean(), async (confirming) => {
+      await userEvent.keyboard("{Escape}");
+      if (confirming) await screen.getByRole("button", { name: "Delete Counter" }).click();
+      await expect
+        .poll(() => Math.abs(center(action()) - center(title.element())))
+        .toBeLessThanOrEqual(0.5);
+    }),
+    { numRuns: 4 },
+  );
+});
+
 test("Tab indents and Enter keeps indentation", async () => {
   const screen = await renderWorkspace();
   const editor = screen.getByRole("textbox", { name: "Code" });
