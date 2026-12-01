@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { sum } from "./utils";
+import { cn } from "./utils";
 
-describe("sum", () => {
-  it("adds two numbers", () => {
-    expect(sum(1, 2)).toBe(3);
+describe("cn", () => {
+  it("merges conflicting tailwind classes", () => {
+    expect(cn("px-2 py-1", "px-4")).toBe("py-1 px-4");
   });
 });
