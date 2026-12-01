@@ -31,6 +31,10 @@ export default defineConfig({
         define: {
           "process.env": JSON.stringify({ NODE_ENV: "test" }),
         },
+        // Dependencies Vite discovers mid-run trigger a reload that can fail the test file.
+        optimizeDeps: {
+          include: ["fast-check"],
+        },
         test: {
           name: "browser",
           include: ["src/**/*.browser.test.{ts,tsx}"],
