@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { use, useEffect, useReducer, useState } from "react";
 import { browser } from "react-dom";
-import { DEFAULT_PANE_WIDTH, type PaneLayout, SnippetPanes } from "@/components/snippet-panes";
+import { SnippetPanes } from "@/components/snippet-panes";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -29,6 +29,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { useStoredState } from "@/hooks/use-stored-state";
+import { DEFAULT_PANE_WIDTH, isPaneLayout, isPaneWidth } from "@/lib/pane-layout";
 import {
   activeSnippet,
   createCollection,
@@ -38,8 +39,6 @@ import {
   snippetReducer,
 } from "@/lib/snippets";
 
-const isLayout = (value: unknown): value is PaneLayout => value === "centered" || value === "full";
-const isWidth = (value: unknown): value is number => typeof value === "number" && value > 0;
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 
 export function Workspace() {
@@ -53,8 +52,8 @@ export function Workspace() {
 
   useEffect(() => saveSnippets(localStorage, snippets), [snippets]);
 
-  const [layout, setLayout] = useStoredState("polymath:layout", "centered", isLayout);
-  const [width, setWidth] = useStoredState("polymath:pane-width", DEFAULT_PANE_WIDTH, isWidth);
+  const [layout, setLayout] = useStoredState("polymath:layout", "centered", isPaneLayout);
+  const [width, setWidth] = useStoredState("polymath:pane-width", DEFAULT_PANE_WIDTH, isPaneWidth);
   const [consoleVisible, setConsoleVisible] = useStoredState("polymath:console", false, isBoolean);
   const [consoleCount, setConsoleCount] = useState(0);
 

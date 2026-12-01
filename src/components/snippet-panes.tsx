@@ -5,14 +5,20 @@ import { CodeEditor } from "@/components/code-editor";
 import { Preview } from "@/components/preview";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import {
+  isResizeKey,
+  MIN_PANE_WIDTH,
+  type PaneLayout,
+  type ResizeKey,
+  type Side,
+  type WidthDrag,
+  widthFromDrag,
+  widthFromKey,
+} from "@/lib/pane-layout";
 import { cn } from "@/lib/utils";
 
 const PREVIEW_DEBOUNCE_MS = 150;
-export const DEFAULT_PANE_WIDTH = 600;
-const MIN_PANE_WIDTH = 320;
-const KEYBOARD_STEP = 16;
-
-export type PaneLayout = "centered" | "full";
+const SIDES: readonly Side[] = ["left", "right"];
 
 type SnippetPanesProps = {
   code: string;
@@ -24,11 +30,6 @@ type SnippetPanesProps = {
   onConsoleCountChange: (count: number) => void;
 };
 
-/**
- * Preview on top, editor below. In the centered layout both are rounded cards with an adjustable
- * width; in the full layout they fill the content area. Both layouts share one element tree, so
- * switching never remounts the preview.
- */
 export function SnippetPanes({
   code,
   onCodeChange,
@@ -40,18 +41,14 @@ export function SnippetPanes({
 }: SnippetPanesProps) {
   const previewCode = useDebouncedValue(code, PREVIEW_DEBOUNCE_MS);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [resizing, setResizing] = useState(false);
+  const [drag, setDrag] = useState<WidthDrag>({ status: "idle" });
   const centered = layout === "centered";
 
-  function maxWidth() {
+  function availableWidth() {
     const container = containerRef.current;
     if (!container) return Number.POSITIVE_INFINITY;
     const style = getComputedStyle(container);
     return container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  }
-
-  function clampWidth(next: number) {
-    return Math.round(Math.max(MIN_PANE_WIDTH, Math.min(next, maxWidth())));
   }
 
   const card = cn(centered && "overflow-hidden rounded-xl border shadow-xs");
@@ -64,7 +61,7 @@ export function SnippetPanes({
         "flex min-h-0 flex-1 justify-center",
         centered && "bg-muted/50 px-8 py-8",
         // Iframes swallow pointer events, which would cut a drag short.
-        resizing && "cursor-ew-resize select-none [&_iframe]:pointer-events-none",
+        drag.status === "dragging" && "cursor-ew-resize select-none [&_iframe]:pointer-events-none",
       )}
     >
       <div
@@ -73,13 +70,22 @@ export function SnippetPanes({
         style={{ width: centered ? width : "100%" }}
       >
         {centered &&
-          (["left", "right"] as const).map((side) => (
+          SIDES.map((side) => (
             <WidthHandle
               key={side}
               side={side}
               width={width}
-              onResize={(next) => onWidthChange(clampWidth(next))}
-              onResizingChange={setResizing}
+              dragging={drag.status === "dragging" && drag.side === side}
+              onDragStart={(clientX) =>
+                setDrag({ status: "dragging", side, startX: clientX, startWidth: width })
+              }
+              onDragMove={(clientX) => {
+                if (drag.status === "dragging") {
+                  onWidthChange(widthFromDrag(drag, clientX, availableWidth()));
+                }
+              }}
+              onDragEnd={() => setDrag({ status: "idle" })}
+              onKey={(key) => onWidthChange(widthFromKey(width, side, key, availableWidth()))}
             />
           ))}
         <ResizablePanelGroup orientation="vertical" className="h-full">
@@ -95,7 +101,6 @@ export function SnippetPanes({
             className={cn(
               centered && [
                 "bg-transparent aria-[orientation=horizontal]:h-8",
-                // The library reports pointer proximity as data-separator="hover".
                 "[&>div]:h-10 [&>div]:opacity-0 [&>div]:transition-opacity",
                 "data-[separator=active]:[&>div]:opacity-100 data-[separator=focus]:[&>div]:opacity-100 data-[separator=hover]:[&>div]:opacity-100",
               ],
@@ -111,26 +116,26 @@ export function SnippetPanes({
 }
 
 type WidthHandleProps = {
-  side: "left" | "right";
+  side: Side;
   width: number;
-  onResize: (width: number) => void;
-  onResizingChange: (resizing: boolean) => void;
+  dragging: boolean;
+  onDragStart: (clientX: number) => void;
+  onDragMove: (clientX: number) => void;
+  onDragEnd: () => void;
+  onKey: (key: ResizeKey) => void;
 };
 
 // A focusable separator is the ARIA "splitter" pattern; <hr> cannot hold the grip or take focus.
 /* oxlint-disable jsx-a11y/prefer-tag-over-role */
-/** Drag handle on one edge of the centered column. The column stays centered, so it grows twice the drag distance. */
-function WidthHandle({ side, width, onResize, onResizingChange }: WidthHandleProps) {
-  const drag = useRef<{ startX: number; startWidth: number } | null>(null);
-  const [dragging, setDragging] = useState(false);
-
-  function setDrag(next: { startX: number; startWidth: number } | null) {
-    drag.current = next;
-    setDragging(next !== null);
-    onResizingChange(next !== null);
-  }
-  const direction = side === "right" ? 1 : -1;
-
+function WidthHandle({
+  side,
+  width,
+  dragging,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+  onKey,
+}: WidthHandleProps) {
   return (
     <div
       role="separator"
@@ -140,29 +145,23 @@ function WidthHandle({ side, width, onResize, onResizingChange }: WidthHandlePro
       aria-valuemin={MIN_PANE_WIDTH}
       tabIndex={0}
       className={cn(
-        // The hit area spans the whole 24px beside the card, so the grip shows when the pointer is near the edge.
         "group absolute inset-y-0 z-10 flex w-6 cursor-ew-resize touch-none items-center justify-center outline-none",
         side === "left" ? "-left-6" : "-right-6",
       )}
       onPointerDown={(event) => {
-        // preventDefault stops text selection but also the default focus, so focus explicitly.
+        // preventDefault stops text selection but also the default focus.
         event.preventDefault();
         event.currentTarget.focus();
         event.currentTarget.setPointerCapture(event.pointerId);
-        setDrag({ startX: event.clientX, startWidth: width });
+        onDragStart(event.clientX);
       }}
-      onPointerMove={(event) => {
-        if (!drag.current) return;
-        const delta = (event.clientX - drag.current.startX) * direction;
-        onResize(drag.current.startWidth + delta * 2);
-      }}
-      onPointerUp={() => setDrag(null)}
-      onPointerCancel={() => setDrag(null)}
+      onPointerMove={(event) => onDragMove(event.clientX)}
+      onPointerUp={onDragEnd}
+      onPointerCancel={onDragEnd}
       onKeyDown={(event) => {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        if (!isResizeKey(event.key)) return;
         event.preventDefault();
-        const grows = (event.key === "ArrowRight") === (side === "right");
-        onResize(width + (grows ? KEYBOARD_STEP : -KEYBOARD_STEP) * 2);
+        onKey(event.key);
       }}
     >
       <div

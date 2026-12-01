@@ -120,9 +120,14 @@ test("centered layout has an adjustable width and toggles to full width", async 
   // Dragging the right edge 50px to the right grows the centered column by 100px.
   const handle = right!.element();
   const pointer = { pointerId: 1, bubbles: true, clientY: 100 };
-  handle.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, clientX: 1000 }));
-  handle.dispatchEvent(new PointerEvent("pointermove", { ...pointer, clientX: 1050 }));
-  handle.dispatchEvent(new PointerEvent("pointerup", { ...pointer, clientX: 1050 }));
+  for (const [type, clientX] of [
+    ["pointerdown", 1000],
+    ["pointermove", 1050],
+    ["pointerup", 1050],
+  ] as const) {
+    handle.dispatchEvent(new PointerEvent(type, { ...pointer, clientX }));
+    await nextTask();
+  }
   await expect.poll(width).toBe(668);
 
   await screen.getByRole("button", { name: "Full width layout" }).click();
@@ -136,6 +141,10 @@ test("centered layout has an adjustable width and toggles to full width", async 
   await expect.poll(width).toBe(668);
   expect(localStorage.getItem("polymath:layout")).toBe('"centered"');
 });
+
+function nextTask() {
+  return new Promise((resolve) => setTimeout(resolve));
+}
 
 function opacity(handle: Element) {
   return () => getComputedStyle(handle.firstElementChild!).opacity;
