@@ -1,11 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  buildPreviewDocument,
-  type PreviewEvent,
-  type PreviewMessage,
-} from "@/lib/preview-document";
+import { buildPreviewDocument } from "@/lib/preview-document";
+import { isPreviewEvent, type PreviewMessage } from "@/lib/preview-protocol";
 import { transpile } from "@/lib/transpile";
 import { cn } from "@/lib/utils";
 
@@ -27,10 +24,10 @@ export function Preview({ code, consoleVisible, onConsoleCountChange, className 
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    function handleMessage(event: MessageEvent<PreviewEvent>) {
-      if (event.source !== iframeRef.current?.contentWindow) return;
-      if (event.data?.type === "ready") setReady(true);
-      if (event.data?.type === "console-count") onConsoleCountChange?.(event.data.count);
+    function handleMessage(event: MessageEvent<unknown>) {
+      if (event.source !== iframeRef.current?.contentWindow || !isPreviewEvent(event.data)) return;
+      if (event.data.type === "ready") setReady(true);
+      if (event.data.type === "console-count") onConsoleCountChange?.(event.data.count);
     }
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
