@@ -11,12 +11,15 @@ import { Workspace } from "./workspace";
 // The preview loads React from esm.sh, so the first run can take a moment.
 const PREVIEW_TIMEOUT = 10_000;
 
+// Pyodide downloads a WebAssembly CPython on the first run.
+const PYTHON_TIMEOUT = 60_000;
+
 /**
  * The preview is a sandboxed (cross-origin) iframe, which `expect.element` cannot read from the
  * test page. Playwright-driven actions can, so hovering doubles as a "is visible" assertion.
  */
-async function expectInPreview(locator: Locator) {
-  await locator.hover({ timeout: PREVIEW_TIMEOUT });
+async function expectInPreview(locator: Locator, timeout = PREVIEW_TIMEOUT) {
+  await locator.hover({ timeout });
 }
 
 function renderWorkspace() {
@@ -214,6 +217,32 @@ test("Tab indents and Enter keeps indentation", async () => {
   await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
   await expect.element(editor).toHaveValue("if (x) {\n  a;\n  b");
 });
+
+test("Python snippets indent by four spaces and open blocks with a colon", async () => {
+  const screen = await renderWorkspace();
+  await newSnippet(screen, "Python");
+  const editor = screen.getByRole("textbox", { name: "Code" });
+  await editor.fill("");
+  await editor.click();
+  await userEvent.keyboard("def f():{Enter}return 1");
+  await expect.element(editor).toHaveValue("def f():\n    return 1");
+});
+
+test(
+  "runs Python snippets and shows tracebacks from the snippet",
+  { timeout: PYTHON_TIMEOUT * 2 },
+  async () => {
+    const screen = await renderWorkspace();
+    await newSnippet(screen, "Python");
+    const preview = page.frameLocator(screen.getByTitle("Preview"));
+    await expectInPreview(preview.getByText("[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]"), PYTHON_TIMEOUT);
+
+    await screen.getByRole("textbox", { name: "Code" }).fill("print('before')\n1 / 0");
+    await expectInPreview(preview.getByText("before"));
+    await expectInPreview(preview.getByText(/ZeroDivisionError: division by zero/));
+    await expect(preview.getByText(/_pyodide/).hover({ timeout: 500 })).rejects.toThrow("Timeout");
+  },
+);
 
 test("centered layout has a draggable width and toggles to full width", async () => {
   const screen = await renderWorkspace();

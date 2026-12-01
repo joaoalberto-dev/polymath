@@ -46,12 +46,15 @@ built for practice:
     `react` and `react-dom` are built in.
   - **TypeScript**: plain TypeScript compiled by Sucrase; the preview shows its console output.
   - In both, any other bare import loads from esm.sh.
+  - **Python**: CPython in WebAssembly (Pyodide, from jsDelivr); `print` goes to the console and
+    tracebacks start at the snippet. Packages Pyodide ships (numpy, pandas…) load on import.
 - Code runs in an iframe with `sandbox="allow-scripts"` and an opaque origin, so snippets cannot
   reach the app's DOM, storage or cookies. Timers from a previous run are cleared before each run.
 - Syntax and runtime errors appear in the preview.
 - The editor is a transparent `textarea` over highlighted code: Tab/Shift+Tab indent, Enter keeps
   indentation, native undo.
-- Known limits: the preview needs internet access (esm.sh); an infinite loop freezes the tab.
+- Known limits: the preview needs internet access (esm.sh, jsDelivr); an infinite loop freezes the
+  tab; Python has no `input()`.
 - Deployed as a static export to Cloudflare Workers. No backend.
 - Engineering rules in `AGENTS.md` are binding (typed, tested, `npm run check` must pass).
 

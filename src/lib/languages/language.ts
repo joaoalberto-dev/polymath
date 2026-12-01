@@ -1,6 +1,6 @@
 import type { PreviewOutput } from "@/lib/preview-document";
 
-export type LanguageId = "react" | "typescript";
+export type LanguageId = "react" | "typescript" | "python";
 
 export type CompileResult = { ok: true; code: string } | { ok: false; error: string };
 
