@@ -5,6 +5,7 @@ import {
   createCollection,
   createSnippet,
   loadSnippets,
+  openSharedSnippet,
   saveSnippets,
   type SnippetAction,
   snippetReducer,
@@ -31,6 +32,12 @@ describe("snippets storage", () => {
     });
     expect(loadSnippets(storage)).toEqual([valid]);
   });
+
+  test("loads snippets saved before sharing existed as local", () => {
+    const { shared: _, ...legacy } = createSnippet("legacy");
+    const storage = memoryStorage({ "polymath:snippets": JSON.stringify([legacy]) });
+    expect(loadSnippets(storage)).toEqual([{ ...legacy, shared: false }]);
+  });
 });
 
 const snippet = fc.record({
@@ -38,11 +45,14 @@ const snippet = fc.record({
   title: fc.string(),
   code: fc.string(),
   updatedAt: fc.nat(),
+  shared: fc.boolean(),
 });
 const knownId = fc.constantFrom("a", "b", "c", "d", "missing");
 const action: fc.Arbitrary<SnippetAction> = fc.oneof(
   snippet.map((s) => ({ type: "create" as const, snippet: s })),
+  snippet.map((s) => ({ type: "open" as const, snippet: s })),
   knownId.map((id) => ({ type: "select" as const, id })),
+  fc.constant({ type: "share" as const }),
   fc.record({ title: fc.string(), code: fc.string() }, { requiredKeys: [] }).map((patch) => ({
     type: "update" as const,
     patch,
@@ -94,6 +104,43 @@ describe("snippetReducer", () => {
       now: 42,
     });
     expect(state.snippets).toEqual([{ ...first, code: "x", updatedAt: 42 }, second]);
+  });
+
+  test("share marks only the active snippet as shared", () => {
+    const first = createSnippet("First");
+    const second = createSnippet("Second");
+    const state = snippetReducer(createCollection([first, second], first), { type: "share" });
+    expect(state.snippets).toEqual([{ ...first, shared: true }, second]);
+  });
+
+  test("open activates a new shared snippet", () => {
+    const local = createSnippet("Local");
+    const opened = openSharedSnippet({ title: "Local", code: local.code });
+    const state = snippetReducer(createCollection([local], local), {
+      type: "open",
+      snippet: opened,
+    });
+    expect(state).toEqual({ snippets: [opened, local], activeId: opened.id });
+  });
+
+  test("property: opening the same shared snippet twice never duplicates it", () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(snippet, { selector: (s) => s.id }),
+        snippet,
+        fc.string(),
+        fc.string(),
+        (stored, fallback, title, code) => {
+          const before = createCollection(stored, fallback);
+          const open = () =>
+            ({ type: "open", snippet: openSharedSnippet({ title, code }) }) as const;
+          const once = snippetReducer(before, open());
+          const twice = snippetReducer(once, open());
+          expect(twice).toEqual(once);
+          expect(activeSnippet(twice)).toMatchObject({ title, code, shared: true });
+        },
+      ),
+    );
   });
 
   test("deleting the active snippet activates the first remaining one", () => {

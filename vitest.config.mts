@@ -41,7 +41,9 @@ export default defineConfig({
           setupFiles: ["src/test/browser-setup.ts"],
           browser: {
             enabled: true,
-            provider: playwright(),
+            provider: playwright({
+              contextOptions: { permissions: ["clipboard-read", "clipboard-write"] },
+            }),
             headless: true,
             instances: [{ browser: "chromium" }],
             viewport: { width: 1280, height: 800 },

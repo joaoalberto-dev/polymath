@@ -5,6 +5,7 @@ import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEFAULT_PANE_WIDTH, type ResizeKey, type Side, widthFromKey } from "@/lib/pane-layout";
+import { decodeShare, encodeShare, withHash } from "@/lib/share";
 import { Workspace } from "./workspace";
 
 // The preview loads React from esm.sh, so the first run can take a moment.
@@ -28,7 +29,10 @@ function renderWorkspace() {
   );
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  history.replaceState(history.state, "", withHash(location.href, ""));
+});
 
 test("renders the starter snippet in the preview", async () => {
   const screen = await renderWorkspace();
@@ -98,6 +102,52 @@ test("creates, renames, persists and deletes snippets after confirmation", async
   await confirm.click();
   await expect.element(screen.getByRole("button", { name: "Arrays" })).not.toBeInTheDocument();
   await expect.element(title).toHaveValue("Counter");
+});
+
+test("only shared snippets keep their code in the URL", async () => {
+  const screen = await renderWorkspace();
+  await screen.getByRole("button", { name: "Share" }).click();
+  await expect.element(screen.getByRole("button", { name: "Link copied" })).toBeVisible();
+  const copied = await navigator.clipboard.readText();
+  await expect.poll(() => location.href).toBe(copied);
+  const sharedHash = location.hash;
+  expect(decodeShare(sharedHash)).toMatchObject({ title: "Counter" });
+
+  await screen.getByRole("button", { name: "New snippet" }).click();
+  await expect.poll(() => location.hash).toBe("");
+
+  await screen.getByRole("button", { name: "Counter" }).click();
+  await expect.poll(() => location.hash).toBe(sharedHash);
+
+  await screen.getByRole("textbox", { name: "Code" }).fill("export default () => 1;");
+  await expect
+    .poll(() => decodeShare(location.hash))
+    .toEqual({ title: "Counter", code: "export default () => 1;" });
+
+  const stored = JSON.parse(localStorage.getItem("polymath:snippets") ?? "[]");
+  expect(stored.map((s: { shared: boolean }) => s.shared)).toEqual([false, true]);
+});
+
+test("opens a shared link once, even after reloading", async () => {
+  const shared = { title: "Greeting", code: "export default () => <p>Olá</p>;" };
+  history.replaceState(history.state, "", withHash(location.href, encodeShare(shared)));
+
+  const first = await renderWorkspace();
+  const title = first.getByRole("textbox", { name: "Snippet title" });
+  await expect.element(title).toHaveValue("Greeting");
+  await expectInPreview(page.frameLocator(first.getByTitle("Preview")).getByText("Olá"));
+  await first.unmount();
+
+  const reloaded = await renderWorkspace();
+  await expect
+    .element(reloaded.getByRole("textbox", { name: "Snippet title" }))
+    .toHaveValue("Greeting");
+  expect(reloaded.getByRole("button", { name: "Greeting" }).all()).toHaveLength(1);
+
+  location.hash = encodeShare({ title: "Other", code: "" });
+  await expect
+    .element(reloaded.getByRole("textbox", { name: "Snippet title" }))
+    .toHaveValue("Other");
 });
 
 test("property: the delete action is vertically centered on the snippet title", async () => {
