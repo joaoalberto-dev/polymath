@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "polymath",
+  "account_id": "f907f9f02a5bbd4df4e2c66bddbc068c",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+  },
+  "routes": [{ "pattern": "polymath.joaoalberto.dev", "custom_domain": true }],
+}
