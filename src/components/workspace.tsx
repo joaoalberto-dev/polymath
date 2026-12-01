@@ -1,9 +1,17 @@
 "use client";
 
-import { FileCodeIcon, Maximize2Icon, Minimize2Icon, PlusIcon, TerminalIcon } from "lucide-react";
+import {
+  FileCodeIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  PlusIcon,
+  Share2Icon,
+  TerminalIcon,
+} from "lucide-react";
 import { use, useEffect, useReducer, useState } from "react";
 import { browser } from "react-dom";
 import { DeleteSnippetAction } from "@/components/delete-snippet-action";
+import { ShareSnippetButton } from "@/components/share-snippet-button";
 import { SnippetPanes } from "@/components/snippet-panes";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -23,30 +31,61 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useStoredState } from "@/hooks/use-stored-state";
 import { useTheme } from "@/hooks/use-theme";
 import { DEFAULT_PANE_WIDTH, isPaneLayout, isPaneWidth } from "@/lib/pane-layout";
+import { decodeShare, encodeShare, withHash } from "@/lib/share";
 import {
   activeSnippet,
   createCollection,
   createSnippet,
   loadSnippets,
+  openSharedSnippet,
   saveSnippets,
+  type SnippetCollection,
   snippetReducer,
 } from "@/lib/snippets";
 
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 
+/** Browsers throttle `history.replaceState`, so the URL follows edits only after a pause. */
+const SHARE_URL_DELAY_MS = 300;
+
+function linkedSnippet() {
+  const shared = decodeShare(location.hash);
+  return shared && openSharedSnippet(shared);
+}
+
+function openLinkedSnippet(collection: SnippetCollection): SnippetCollection {
+  const linked = linkedSnippet();
+  return linked ? snippetReducer(collection, { type: "open", snippet: linked }) : collection;
+}
+
 export function Workspace() {
   use(browser("Snippets are stored in localStorage."));
 
   const [collection, dispatch] = useReducer(snippetReducer, undefined, () =>
-    createCollection(loadSnippets(localStorage), createSnippet("Counter")),
+    openLinkedSnippet(createCollection(loadSnippets(localStorage), createSnippet("Counter"))),
   );
   const { snippets } = collection;
   const active = activeSnippet(collection);
 
   useEffect(() => saveSnippets(localStorage, snippets), [snippets]);
+
+  const shareHash = useDebouncedValue(active.shared ? encodeShare(active) : "", SHARE_URL_DELAY_MS);
+  useEffect(() => {
+    history.replaceState(history.state, "", withHash(location.href, shareHash));
+  }, [shareHash]);
+
+  useEffect(() => {
+    const openLink = () => {
+      const linked = linkedSnippet();
+      if (linked) dispatch({ type: "open", snippet: linked });
+    };
+    addEventListener("hashchange", openLink);
+    return () => removeEventListener("hashchange", openLink);
+  }, []);
 
   const [layout, setLayout] = useStoredState("polymath:layout", "centered", isPaneLayout);
   const [width, setWidth] = useStoredState("polymath:pane-width", DEFAULT_PANE_WIDTH, isPaneWidth);
@@ -84,7 +123,7 @@ export function Workspace() {
                       isActive={snippet.id === active.id}
                       onClick={() => dispatch({ type: "select", id: snippet.id })}
                     >
-                      <FileCodeIcon />
+                      {snippet.shared ? <Share2Icon /> : <FileCodeIcon />}
                       <span>{snippet.title || "Untitled"}</span>
                     </SidebarMenuButton>
                     <DeleteSnippetAction
@@ -119,6 +158,12 @@ export function Workspace() {
             }
             placeholder="Untitled"
             className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none"
+          />
+          <ShareSnippetButton
+            onShare={() => {
+              dispatch({ type: "share" });
+              return withHash(location.href, encodeShare(active));
+            }}
           />
           <Button
             variant={consoleVisible ? "secondary" : "ghost"}
