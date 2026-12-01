@@ -34,14 +34,18 @@ built for practice:
 ## Operating Context
 
 - Used in a desktop browser alongside learning material (docs, courses, articles).
-- A sidebar lists snippets: create, rename, delete (with confirmation), share by link.
+- A sidebar lists snippets: create (choosing the language), rename, delete (with confirmation),
+  share by link.
 - Two layouts: centered cards (default, resizable width and split) and full width. Layout, width,
   console visibility and theme (light/dark) are remembered per browser.
 
 ## Capabilities and Constraints
 
-- Snippets are TSX/JSX compiled in the app by Sucrase. `react` and `react-dom` are built in; any
-  other bare import loads from esm.sh.
+- Each snippet has a language, added one at a time as modules behind a common interface:
+  - **React**: TSX/JSX compiled in the app by Sucrase; a default-exported component renders.
+    `react` and `react-dom` are built in.
+  - **TypeScript**: plain TypeScript compiled by Sucrase; the preview shows its console output.
+  - In both, any other bare import loads from esm.sh.
 - Code runs in an iframe with `sandbox="allow-scripts"` and an opaque origin, so snippets cannot
   reach the app's DOM, storage or cookies. Timers from a previous run are cleared before each run.
 - Syntax and runtime errors appear in the preview.

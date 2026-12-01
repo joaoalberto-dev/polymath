@@ -15,8 +15,12 @@ const SNIPPET_PRELUDE = `const { setTimeout, setInterval, requestAnimationFrame 
 /** A script expression that imports compiled JavaScript as a module with the tracked timers. */
 export const MODULE_IMPORTER = `(${createModuleImporter})((url) => import(url), ${JSON.stringify(SNIPPET_PRELUDE)})`;
 
+/** Where a run's result appears: a rendered view, or the console alone. */
+export type PreviewOutput = "view" | "console";
+
 /** What a language adds to the preview document. Scripts run inside the iframe. */
 export type PreviewSetup = {
+  output: PreviewOutput;
   importMap: Record<string, string>;
   imports: string;
   executor: string;
@@ -71,6 +75,8 @@ const STYLES = /* css */ `
   #console .warn { background: light-dark(#fffbeb, #2a2210); color: light-dark(#92400e, #fcd34d); }
   #console .error { background: light-dark(#fef2f2, #2a1215); color: light-dark(#b91c1c, #fca5a5); }
   #console .info, #console .debug { color: light-dark(#525252, #a3a3a3); }
+  body[data-output="console"] #root { display: none; }
+  body[data-output="console"] #console { flex: 1; max-height: none; border-top: 0; }
   [hidden] { display: none !important; }
 `;
 
@@ -82,7 +88,7 @@ export function buildPreviewDocument(setup: PreviewSetup): string {
 <script type="importmap">${JSON.stringify({ imports: setup.importMap })}</script>
 <style>${STYLES}${setup.styles}</style>
 </head>
-<body>
+<body data-output="${setup.output}">
 <pre id="error" hidden></pre>
 <div id="root"></div>
 <div id="console" hidden></div>

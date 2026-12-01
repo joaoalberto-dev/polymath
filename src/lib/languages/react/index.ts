@@ -1,6 +1,6 @@
 import type { Language } from "@/lib/languages/language";
 import { compileModule } from "@/lib/compile-module";
-import { buildPreviewDocument, MODULE_IMPORTER } from "@/lib/preview-document";
+import { buildPreviewDocument, MODULE_IMPORTER, type PreviewOutput } from "@/lib/preview-document";
 import { IMPORT_MAP } from "./packages";
 import { createReactExecutor } from "./runtime";
 
@@ -26,13 +26,18 @@ const STYLES = /* css */ `
   }
 `;
 
+const OUTPUT: PreviewOutput = "view";
+
 export const react: Language = {
   id: "react",
+  label: "React",
   highlight: "tsx",
   template: TEMPLATE,
+  output: OUTPUT,
   compile: (source) =>
     compileModule(source, { jsx: true, importMap: IMPORT_MAP, externals: ["react", "react-dom"] }),
   previewDocument: buildPreviewDocument({
+    output: OUTPUT,
     importMap: IMPORT_MAP,
     imports: /* js */ `
 import { createElement } from "react";

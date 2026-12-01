@@ -17,6 +17,14 @@ import { SnippetPanes } from "@/components/snippet-panes";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -72,6 +80,7 @@ export function Workspace() {
   );
   const { snippets } = collection;
   const active = activeSnippet(collection);
+  const language = LANGUAGES[active.language];
 
   useEffect(() => saveSnippets(localStorage, snippets), [snippets]);
 
@@ -112,18 +121,30 @@ export function Workspace() {
         <SidebarContent>
           <SidebarGroup className="px-3">
             <SidebarGroupLabel>Snippets</SidebarGroupLabel>
-            <SidebarGroupAction
-              title="New snippet"
-              onClick={() =>
-                dispatch({
-                  type: "create",
-                  snippet: createSnippet(`Snippet ${snippets.length + 1}`),
-                })
-              }
-            >
-              <PlusIcon />
-              <span className="sr-only">New snippet</span>
-            </SidebarGroupAction>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<SidebarGroupAction title="New snippet" />}>
+                <PlusIcon />
+                <span className="sr-only">New snippet</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-40">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>New snippet</DropdownMenuLabel>
+                  {Object.values(LANGUAGES).map((option) => (
+                    <DropdownMenuItem
+                      key={option.id}
+                      onClick={() =>
+                        dispatch({
+                          type: "create",
+                          snippet: createSnippet(`Snippet ${snippets.length + 1}`, option.id),
+                        })
+                      }
+                    >
+                      {option.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <SidebarGroupContent>
               <SidebarMenu>
                 {snippets.map((snippet) => (
@@ -175,20 +196,22 @@ export function Workspace() {
               return withHash(location.href, encodeShare(active));
             }}
           />
-          <Button
-            variant={consoleVisible ? "secondary" : "ghost"}
-            size="sm"
-            aria-pressed={consoleVisible}
-            onClick={() => setConsoleVisible(!consoleVisible)}
-          >
-            <TerminalIcon />
-            Console
-            {consoleCount > 0 && (
-              <span className="rounded-full bg-foreground/10 px-1.5 text-xs tabular-nums">
-                {consoleCount}
-              </span>
-            )}
-          </Button>
+          {language.output === "view" && (
+            <Button
+              variant={consoleVisible ? "secondary" : "ghost"}
+              size="sm"
+              aria-pressed={consoleVisible}
+              onClick={() => setConsoleVisible(!consoleVisible)}
+            >
+              <TerminalIcon />
+              Console
+              {consoleCount > 0 && (
+                <span className="rounded-full bg-foreground/10 px-1.5 text-xs tabular-nums">
+                  {consoleCount}
+                </span>
+              )}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -201,13 +224,13 @@ export function Workspace() {
         </header>
         <SnippetPanes
           key={active.id}
-          language={LANGUAGES[active.language]}
+          language={language}
           code={active.code}
           onCodeChange={(code) => dispatch({ type: "update", patch: { code }, now: Date.now() })}
           layout={layout}
           width={width}
           onWidthChange={setWidth}
-          consoleVisible={consoleVisible}
+          consoleVisible={language.output === "console" || consoleVisible}
           theme={theme}
           onConsoleCountChange={setConsoleCount}
         />

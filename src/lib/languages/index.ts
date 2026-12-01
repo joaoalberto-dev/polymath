@@ -1,9 +1,10 @@
 import type { Language, LanguageId } from "./language";
 import { react } from "./react";
+import { typescript } from "./typescript";
 
 export type { Language, LanguageId } from "./language";
 
-export const LANGUAGES = { react } satisfies Record<LanguageId, Language>;
+export const LANGUAGES = { react, typescript } satisfies Record<LanguageId, Language>;
 
 export const DEFAULT_LANGUAGE: Language = LANGUAGES.react;
 

@@ -29,6 +29,11 @@ function renderWorkspace() {
   );
 }
 
+async function newSnippet(screen: Awaited<ReturnType<typeof renderWorkspace>>, language: string) {
+  await screen.getByRole("button", { name: "New snippet" }).click();
+  await page.getByRole("menuitem", { name: language }).click();
+}
+
 beforeEach(() => {
   localStorage.clear();
   history.replaceState(history.state, "", withHash(location.href, ""));
@@ -79,9 +84,33 @@ test("updates the preview as the code changes", async () => {
   await expectInPreview(preview.getByText("plain { a: [1, 2] }"));
 });
 
+test("creates a snippet in the chosen language and shows its console output", async () => {
+  const screen = await renderWorkspace();
+  await expect.element(screen.getByRole("button", { name: /Console/ })).toBeVisible();
+  await newSnippet(screen, "TypeScript");
+
+  await expect
+    .element(screen.getByRole("textbox", { name: "Snippet title" }))
+    .toHaveValue("Snippet 2");
+  await expect.element(screen.getByRole("button", { name: /Console/ })).not.toBeInTheDocument();
+  const preview = page.frameLocator(screen.getByTitle("Preview"));
+  await expectInPreview(preview.getByText("5"));
+
+  await screen
+    .getByRole("textbox", { name: "Code" })
+    .fill("const n: number = 2;\nconsole.log(n * 21);");
+  await expectInPreview(preview.getByText("42"));
+
+  const stored = JSON.parse(localStorage.getItem("polymath:snippets") ?? "[]");
+  expect(stored.map((s: { language: string }) => s.language)).toEqual(["typescript", "react"]);
+
+  await screen.getByRole("button", { name: "Counter" }).click();
+  await expect.element(screen.getByRole("button", { name: /Console/ })).toBeVisible();
+});
+
 test("creates, renames, persists and deletes snippets after confirmation", async () => {
   const screen = await renderWorkspace();
-  await screen.getByRole("button", { name: "New snippet" }).click();
+  await newSnippet(screen, "React");
 
   const title = screen.getByRole("textbox", { name: "Snippet title" });
   await expect.element(title).toHaveValue("Snippet 2");
@@ -113,7 +142,7 @@ test("only shared snippets keep their code in the URL", async () => {
   const sharedHash = location.hash;
   expect(decodeShare(sharedHash)).toMatchObject({ title: "Counter" });
 
-  await screen.getByRole("button", { name: "New snippet" }).click();
+  await newSnippet(screen, "React");
   await expect.poll(() => location.hash).toBe("");
 
   await screen.getByRole("button", { name: "Counter" }).click();
