@@ -9,6 +9,12 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/app/**", "src/components/ui/**", "src/test/**", "**/*.test.{ts,tsx}"],
+      thresholds: { statements: 90, branches: 80, functions: 90, lines: 90 },
+    },
     projects: [
       {
         extends: true,

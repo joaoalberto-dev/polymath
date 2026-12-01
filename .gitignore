@@ -45,3 +45,6 @@ __screenshots__/
 
 # vitest browser failure screenshots
 /.vitest
+
+# vitest coverage
+/coverage

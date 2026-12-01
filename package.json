@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
@@ -13,7 +14,9 @@
     "test": "vitest",
     "test:unit": "vitest --project unit",
     "test:browser": "vitest --project browser",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:coverage"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -37,6 +40,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "6.3.0",
     "@vitest/browser-playwright": "5.1.1",
+    "@vitest/coverage-v8": "5.1.1",
     "babel-plugin-react-compiler": "1.0.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
