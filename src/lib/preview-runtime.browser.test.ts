@@ -139,6 +139,20 @@ describe("startPreviewRuntime", () => {
     await nextFrame();
     expect(runtime.roots).toHaveLength(0);
     expect(runtime.elements.error.hidden).toBe(true);
+    expect(runtime.elements.root.dataset.result).toBe("no-component");
+  });
+
+  test("clears the no-component marker when the next run starts", async () => {
+    const runtime = createRuntime();
+    runtime.modules.set("script", async () => ({ value: 1 }));
+    runtime.modules.set("app", async () => ({ default: App }));
+    runtime.send({ type: "run", code: "script" });
+    await vi.waitFor(() => expect(runtime.elements.root.dataset.result).toBe("no-component"));
+    runtime.send({ type: "run", code: "app" });
+    expect(runtime.elements.root.dataset.result).toBeUndefined();
+    await vi.waitFor(() => expect(runtime.roots).toHaveLength(1));
+    runtime.send({ type: "error", message: "SyntaxError" });
+    expect(runtime.elements.root.dataset.result).toBeUndefined();
   });
 
   test("a newer run wins over a slower older one", async () => {

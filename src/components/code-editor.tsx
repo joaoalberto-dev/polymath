@@ -61,10 +61,7 @@ export function CodeEditor({
   return (
     <div
       data-slot="code-editor"
-      className={cn(
-        "relative overflow-auto bg-(--th-background) font-mono text-[13px]/6",
-        className,
-      )}
+      className={cn("relative overflow-auto bg-card font-mono text-[13px]/6", className)}
     >
       <div className="relative min-h-full w-max min-w-full">
         <div
@@ -84,7 +81,7 @@ export function CodeEditor({
           autoComplete="off"
           autoCorrect="off"
           wrap="off"
-          className="absolute inset-0 resize-none overflow-hidden bg-transparent p-6 font-[inherit] whitespace-pre text-transparent caret-(--th-token) outline-none selection:bg-blue-500/25"
+          className="absolute inset-0 resize-none overflow-hidden bg-transparent p-6 font-[inherit] whitespace-pre text-transparent caret-(--th-token) outline-none"
           style={{ tabSize }}
         />
       </div>

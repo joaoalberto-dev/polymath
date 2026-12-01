@@ -1,0 +1,441 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T18:38:37.147294+00:00",
+  "title": "Design System: Polymath",
+  "extensions": {
+    "colorMeta": {
+      "page-white": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "margin-paper": {
+        "role": "neutral",
+        "displayName": "Margin Paper",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "margin-grey": {
+        "role": "neutral",
+        "displayName": "Margin Grey",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "rule-line": {
+        "role": "neutral",
+        "displayName": "Rule Line",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "pencil-ring": {
+        "role": "neutral",
+        "displayName": "Pencil Ring",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "ink-wash": {
+        "role": "primary",
+        "displayName": "Ink Wash",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "iron-gall-ink": {
+        "role": "primary",
+        "displayName": "Iron-Gall Ink",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "sealing-wax": {
+        "role": "tertiary",
+        "displayName": "Sealing Wax",
+        "tonalRamp": [
+          "oklch(0.15 0.06 27.3)",
+          "oklch(0.25 0.1 27.3)",
+          "oklch(0.35 0.15 27.3)",
+          "oklch(0.45 0.2 27.3)",
+          "oklch(0.58 0.245 27.3)",
+          "oklch(0.7 0.15 27.3)",
+          "oklch(0.84 0.08 27.3)",
+          "oklch(0.95 0.025 27.3)"
+        ]
+      },
+      "night-page": {
+        "role": "neutral",
+        "displayName": "Night Page",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "night-card": {
+        "role": "neutral",
+        "displayName": "Night Card",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "night-margin": {
+        "role": "neutral",
+        "displayName": "Night Margin",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "night-rule": {
+        "role": "neutral",
+        "displayName": "Night Rule",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "night-graphite": {
+        "role": "neutral",
+        "displayName": "Night Graphite",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "night-ink": {
+        "role": "primary",
+        "displayName": "Night Ink",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "night-sealing-wax": {
+        "role": "tertiary",
+        "displayName": "Night Sealing Wax",
+        "tonalRamp": [
+          "oklch(0.15 0.06 27.3)",
+          "oklch(0.25 0.1 27.3)",
+          "oklch(0.35 0.15 27.3)",
+          "oklch(0.45 0.2 27.3)",
+          "oklch(0.58 0.245 27.3)",
+          "oklch(0.7 0.15 27.3)",
+          "oklch(0.84 0.08 27.3)",
+          "oklch(0.95 0.025 27.3)"
+        ]
+      },
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "night-desk": {
+        "role": "neutral",
+        "displayName": "Night Desk",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.6 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.87 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Sidebar wordmark; the heaviest chrome text."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sidebar items and general UI text."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Snippet title field and active sidebar item."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Group labels, count pill, delete confirmation."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Small header buttons (Share, Console)."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Editor and highlighted code layer."
+      }
+    },
+    "shadows": [
+      {
+        "name": "page-lift",
+        "value": "0 1px 2px oklch(0 0 0 / 5%), 0 12px 32px -16px oklch(0 0 0 / 16%)",
+        "purpose": "Preview and editor cards in the centered layout (shadow-page). Dark theme uses 40% / 60% alpha."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent)",
+        "purpose": "Focus ring on buttons and inputs."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover fills, grip fade-in."
+      },
+      {
+        "name": "sidebar-slide",
+        "value": "200ms linear",
+        "purpose": "Sidebar collapse and expand."
+      },
+      {
+        "name": "press-nudge",
+        "value": "translateY(1px)",
+        "purpose": "Button active state."
+      },
+      {
+        "name": "feedback-hold",
+        "value": "2000ms",
+        "purpose": "In-place feedback such as 'Link copied' before reverting."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px",
+        "purpose": "Below this the sidebar becomes an off-canvas sheet."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Header actions; no fill until hovered.",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\"/><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\"/></svg>Share</button>",
+      "css": ".ds-btn-ghost { font-family: var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 10px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--foreground, oklch(0.145 0 0)); font-size:0.8rem; font-weight:500; cursor:pointer; transition:all 150ms; outline:none; } .ds-btn-ghost:hover { background:var(--muted, oklch(0.97 0 0)); } .ds-btn-ghost:focus-visible { border-color:var(--ring, oklch(0.708 0 0)); box-shadow:0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.708 0 0)) 50%, transparent); } .ds-btn-ghost:active { transform:translateY(1px); }"
+    },
+    {
+      "name": "Console Toggle (on)",
+      "kind": "button",
+      "refersTo": "button-toggle-on",
+      "description": "Pressed toggle with log count pill.",
+      "html": "<button class=\"ds-btn-toggle\" aria-pressed=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"4 17 10 11 4 5\"/><line x1=\"12\" x2=\"20\" y1=\"19\" y2=\"19\"/></svg>Console<span class=\"ds-count-pill\">3</span></button>",
+      "css": ".ds-btn-toggle { font-family: var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif); display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 10px; border:1px solid transparent; border-radius:8px; background:var(--secondary, oklch(0.97 0 0)); color:var(--secondary-foreground, oklch(0.205 0 0)); font-size:0.8rem; font-weight:500; cursor:pointer; outline:none; transition:all 150ms; } .ds-btn-toggle:hover { background:color-mix(in oklch, var(--secondary, oklch(0.97 0 0)), var(--foreground, oklch(0.145 0 0)) 5%); } .ds-btn-toggle:focus-visible { border-color:var(--ring, oklch(0.708 0 0)); box-shadow:0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.708 0 0)) 50%, transparent); } .ds-count-pill { border-radius:9999px; background:color-mix(in oklch, var(--foreground, oklch(0.145 0 0)) 10%, transparent); padding:0 6px; font-size:12px; font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Icon Button",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Layout toggle and sidebar trigger.",
+      "html": "<button class=\"ds-btn-icon\" aria-label=\"Full width layout\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"15 3 21 3 21 9\"/><polyline points=\"9 21 3 21 3 15\"/><line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\"/><line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\"/></svg></button>",
+      "css": ".ds-btn-icon { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--foreground, oklch(0.145 0 0)); cursor:pointer; outline:none; transition:all 150ms; } .ds-btn-icon:hover { background:var(--muted, oklch(0.97 0 0)); } .ds-btn-icon:focus-visible { border-color:var(--ring, oklch(0.708 0 0)); box-shadow:0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.708 0 0)) 50%, transparent); } .ds-btn-icon:active { transform:translateY(1px); }"
+    },
+    {
+      "name": "Snippet Title Field",
+      "kind": "input",
+      "refersTo": "title-field",
+      "description": "Borderless title in the header bar.",
+      "html": "<div class=\"ds-header\"><input class=\"ds-title-field\" value=\"Counter\" aria-label=\"Snippet title\" placeholder=\"Untitled\"></div>",
+      "css": ".ds-header { display:flex; align-items:center; height:56px; padding:0 16px; border-bottom:1px solid var(--border, oklch(0.922 0 0)); background:var(--background, oklch(1 0 0)); } .ds-title-field { font-family: var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif); flex:1; min-width:0; border:0; background:transparent; color:var(--foreground, oklch(0.145 0 0)); font-size:14px; font-weight:500; outline:none; height:32px; margin:0 -8px; padding:0 8px; border-radius:8px; transition:background 150ms; } .ds-title-field:hover, .ds-title-field:focus-visible { background:var(--muted, oklch(0.97 0 0)); } .ds-title-field:focus-visible { box-shadow:0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.708 0 0)) 50%, transparent); } .ds-title-field::placeholder { color:var(--muted-foreground, oklch(0.556 0 0)); }"
+    },
+    {
+      "name": "Sidebar Snippet List",
+      "kind": "nav",
+      "refersTo": "sidebar-item",
+      "description": "Margin-paper sidebar with group label, items and active state.",
+      "html": "<nav class=\"ds-sidebar\"><div class=\"ds-sidebar-brand\"><img src=\"/icon.png\" alt=\"\" width=\"20\" height=\"20\">Polymath</div><div class=\"ds-sidebar-label\">Snippets</div><a class=\"ds-sidebar-item is-active\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/></svg>Counter</a><a class=\"ds-sidebar-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/></svg>Snippet 2</a></nav>",
+      "css": ".ds-sidebar { font-family: var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif); width:256px; padding:0 12px 12px; background:var(--sidebar, oklch(0.985 0 0)); border-right:1px solid var(--sidebar-border, oklch(0.922 0 0)); color:var(--sidebar-foreground, oklch(0.145 0 0)); } .ds-sidebar-brand { padding:20px 8px 12px; font-size:14px; font-weight:600; letter-spacing:-0.025em; display:flex; align-items:center; gap:10px; } .ds-sidebar-brand img { border-radius:9999px; } .ds-sidebar-label { height:32px; display:flex; align-items:center; padding:0 8px; font-size:12px; font-weight:500; color:color-mix(in oklch, var(--sidebar-foreground, oklch(0.145 0 0)) 70%, transparent); } .ds-sidebar-item { display:flex; align-items:center; gap:8px; height:36px; padding:0 12px; border-radius:8px; font-size:14px; color:inherit; text-decoration:none; outline:none; } .ds-sidebar-item:hover, .ds-sidebar-item.is-active { background:var(--sidebar-accent, oklch(0.97 0 0)); } .ds-sidebar-item.is-active { font-weight:500; } .ds-sidebar-item:focus-visible { box-shadow:0 0 0 2px var(--sidebar-ring, oklch(0.708 0 0)); }"
+    },
+    {
+      "name": "Delete Confirm",
+      "kind": "chip",
+      "refersTo": "delete-confirm",
+      "description": "In-place confirmation that replaces the trash icon.",
+      "html": "<button class=\"ds-delete-confirm\">Confirm</button>",
+      "css": ".ds-delete-confirm { font-family: var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif); height:20px; padding:0 6px; border:0; border-radius:8px; background:transparent; color:var(--destructive, oklch(0.577 0.245 27.325)); font-size:12px; font-weight:500; cursor:pointer; outline:none; } .ds-delete-confirm:hover { background:var(--sidebar-accent, oklch(0.97 0 0)); } .ds-delete-confirm:focus-visible { box-shadow:0 0 0 2px var(--sidebar-ring, oklch(0.708 0 0)); }"
+    },
+    {
+      "name": "Pane Card on Desk",
+      "kind": "card",
+      "refersTo": "pane-card",
+      "description": "Softly lifted page on the canvas wash, holding the editor.",
+      "html": "<div class=\"ds-desk\"><div class=\"ds-pane-card\"><pre class=\"ds-code\"><span style=\"color:var(--th-keyword,#cf222e)\">export default function</span> <span style=\"color:var(--th-function,#8250df)\">App</span>() {\n  <span style=\"color:var(--th-keyword,#cf222e)\">return</span> &lt;<span style=\"color:var(--th-tag,#116329)\">button</span>&gt;Clicked&lt;/<span style=\"color:var(--th-tag,#116329)\">button</span>&gt;;\n}</pre></div></div>",
+      "css": ".ds-desk { padding:40px; background:var(--desk, oklch(0.97 0 0)); } .ds-pane-card { overflow:hidden; border:1px solid var(--border, oklch(0.922 0 0)); border-radius:14px; background:var(--card, oklch(1 0 0)); box-shadow:var(--page-shadow, 0 1px 2px oklch(0 0 0 / 5%), 0 12px 32px -16px oklch(0 0 0 / 16%)); } .ds-code { margin:0; padding:24px; font:13px/24px var(--font-geist-mono, ui-monospace, SFMono-Regular, Menlo, monospace); color:var(--th-token, #24292f); white-space:pre; }"
+    },
+    {
+      "name": "Resize Grip",
+      "kind": "custom",
+      "description": "Width grip that fades in on hover or focus.",
+      "html": "<div class=\"ds-grip-zone\" tabindex=\"0\" role=\"separator\" aria-label=\"Resize width\"><div class=\"ds-grip\"></div></div>",
+      "css": ".ds-grip-zone { display:flex; align-items:center; justify-content:center; width:24px; height:120px; cursor:ew-resize; outline:none; } .ds-grip { width:4px; height:40px; border-radius:9999px; background:var(--border, oklch(0.922 0 0)); opacity:0; transition:opacity 150ms; } .ds-grip-zone:hover .ds-grip { opacity:1; } .ds-grip-zone:focus-visible .ds-grip { opacity:1; background:var(--ring, oklch(0.708 0 0)); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Notebook Page",
+    "overview": "Polymath borrows from Leonardo's notebooks: a pale page waiting for a sketch. The interface is the margin and the binding. The learner's snippet is the drawing, and it is the only thing on screen that carries color. Everything the app owns (sidebar, header, controls) is drawn in ink and graphite on white and grey paper, so the syntax-highlighted code and the rendered preview are where the eye lands.\n\nThe workspace is calm and sparse. One sidebar lists snippets. A thin header holds the title and three quiet actions. In the default centered layout, the preview and the editor sit as two softly lifted pages on a tinted desk, 600px wide by default, with grips that appear only when the pointer comes near. Controls stay quiet until touched: ghost buttons, actions that appear on hover, and confirmations that replace the control in place instead of opening a dialog.\n\nThe stained-glass Leonardo portrait (`src/app/icon.png`) is the identity mark. Besides the favicon and app icon, it appears once in the workspace: a 20px round seal beside the wordmark at the top of the sidebar. It is the only full-color image the app itself shows. Polymath deliberately rejects busy IDE chrome, gamified learning UI and the neon \"hacker\" developer aesthetic.",
+    "keyCharacteristics": [
+      "Grayscale chrome. The learner's code is the only color.",
+      "Two paper cards on a tinted desk in the centered layout. Edge-to-edge in full width.",
+      "Ghost controls that show their surface only on hover, focus or when pressed.",
+      "One small type size (14px) for nearly everything, with weight carrying hierarchy.",
+      "Full light and dark themes, with the preview following the active theme."
+    ],
+    "rules": [
+      {
+        "name": "The Ink-Only Chrome Rule",
+        "body": "No hue appears in app chrome. If a control needs emphasis, use weight, a Margin Grey fill or Ink Wash, never a brand color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Wax Seal Rule",
+        "body": "Sealing Wax red means \"this destroys something or something failed\". It never decorates.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Size Rule",
+        "body": "Chrome text is 14px or smaller. Hierarchy comes from weight (400 \u2192 500 \u2192 600) and color (Ink \u2192 Graphite), not from larger sizes. Nothing in the chrome is set bigger than the code.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper, Not Glass Rule",
+        "body": "Only the pages lift. Chrome sits flat on the paper, with no blur, no translucency and no glow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep all chrome in the zero-chroma neutrals. The syntax palette and the learner's preview are the only sources of color.",
+      "**Do** carry hierarchy with weight (400/500/600) at 14px rather than with larger sizes.",
+      "**Do** keep controls ghosted at rest, and reveal secondary actions (delete, grips) on hover and focus, always with a keyboard path.",
+      "**Do** confirm destructive actions in place (the trash icon becomes \"Confirm\"), and give feedback in place (Share becomes \"Link copied\").",
+      "**Do** lift only the preview and editor cards, with soft, low-contrast shadows on the Desk.",
+      "**Do** ship every change in both light and dark themes, and keep the preview iframe in sync with the theme."
+    ],
+    "donts": [
+      "**Don't** add busy IDE chrome: no tab bars, status bars, activity bars or icon-heavy toolbars.",
+      "**Don't** add gamified learning UI: no streaks, badges, mascots, progress meters or confetti-style reward moments in the app chrome.",
+      "**Don't** use the neon developer aesthetic: no hacker green, no neon gradients, no glowing terminal effects.",
+      "**Don't** use Sealing Wax red for anything except destruction and errors.",
+      "**Don't** introduce glass, blur or glow effects. Pages are paper."
+    ]
+  }
+}

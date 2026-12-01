@@ -54,7 +54,7 @@ export function SnippetPanes({
     return container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   }
 
-  const card = cn(centered && "overflow-hidden rounded-xl border shadow-xs");
+  const card = cn(centered && "overflow-hidden rounded-xl border shadow-page");
 
   return (
     <div
@@ -62,7 +62,7 @@ export function SnippetPanes({
       data-layout={layout}
       className={cn(
         "flex min-h-0 flex-1 justify-center",
-        centered && "bg-muted/50 px-10 py-10",
+        centered && "bg-desk p-4 md:p-10",
         // Iframes swallow pointer events, which would cut a drag short.
         drag.status === "dragging" && "cursor-ew-resize select-none [&_iframe]:pointer-events-none",
       )}
@@ -149,7 +149,7 @@ function WidthHandle({
       aria-valuemin={MIN_PANE_WIDTH}
       tabIndex={0}
       className={cn(
-        "group absolute inset-y-0 z-10 flex w-6 cursor-ew-resize touch-none items-center justify-center outline-none",
+        "group absolute inset-y-0 z-10 flex w-6 cursor-ew-resize touch-none items-center justify-center outline-none max-md:hidden",
         side === "left" ? "-left-6" : "-right-6",
       )}
       onPointerDown={(event) => {
