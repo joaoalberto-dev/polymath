@@ -1,8 +1,10 @@
+import * as fc from "fast-check";
 import { Suspense } from "react";
 import { beforeEach, expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { type ResizeKey, type Side, widthFromKey } from "@/lib/pane-layout";
 import { Workspace } from "./workspace";
 
 // The preview loads React from esm.sh, so the first run can take a moment.
@@ -166,4 +168,38 @@ test("resize grips only show when the pointer is near", async () => {
   await expect.poll(opacity(right!.element())).toBe("1");
   await expect.poll(opacity(vertical)).toBe("0");
   expect(opacity(left!.element())()).toBe("0");
+});
+
+test("property: arrow keys resize the width from the last clicked handle", async () => {
+  const screen = await renderWorkspace();
+  const panes = screen.getByTestId("snippet-panes");
+  const [left, right] = screen.getByRole("separator", { name: "Resize width" }).all();
+  const handles = { left: left!, right: right! };
+  const container = panes.element().parentElement!;
+  const style = getComputedStyle(container);
+  const available =
+    container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const width = () => Math.round(panes.element().getBoundingClientRect().width);
+
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(
+        fc.tuple(
+          fc.constantFrom<Side>("left", "right"),
+          fc.constantFrom<ResizeKey>("ArrowLeft", "ArrowRight"),
+        ),
+        { minLength: 1, maxLength: 4 },
+      ),
+      async (steps) => {
+        let expected = width();
+        for (const [side, key] of steps) {
+          await userEvent.click(handles[side]);
+          await userEvent.keyboard(`{${key}}`);
+          expected = widthFromKey(expected, side, key, available);
+          await expect.poll(width).toBe(expected);
+        }
+      },
+    ),
+    { numRuns: 10 },
+  );
 });
