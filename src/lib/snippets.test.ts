@@ -1,5 +1,14 @@
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { createSnippet, loadSnippets, saveSnippets } from "./snippets";
+import {
+  activeSnippet,
+  createCollection,
+  createSnippet,
+  loadSnippets,
+  saveSnippets,
+  type SnippetAction,
+  snippetReducer,
+} from "./snippets";
 import { memoryStorage } from "@/test/memory-storage";
 
 describe("snippets storage", () => {
@@ -21,5 +30,91 @@ describe("snippets storage", () => {
       "polymath:snippets": JSON.stringify([valid, { id: 1 }, null]),
     });
     expect(loadSnippets(storage)).toEqual([valid]);
+  });
+});
+
+const snippet = fc.record({
+  id: fc.constantFrom("a", "b", "c", "d"),
+  title: fc.string(),
+  code: fc.string(),
+  updatedAt: fc.nat(),
+});
+const knownId = fc.constantFrom("a", "b", "c", "d", "missing");
+const action: fc.Arbitrary<SnippetAction> = fc.oneof(
+  snippet.map((s) => ({ type: "create" as const, snippet: s })),
+  knownId.map((id) => ({ type: "select" as const, id })),
+  fc.record({ title: fc.string(), code: fc.string() }, { requiredKeys: [] }).map((patch) => ({
+    type: "update" as const,
+    patch,
+    now: 1,
+  })),
+  fc.tuple(knownId, snippet).map(([id, replacement]) => ({
+    type: "delete" as const,
+    id,
+    replacement,
+  })),
+);
+
+describe("snippetReducer", () => {
+  test("property: the collection is never empty and the active snippet always exists", () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(snippet, { selector: (s) => s.id }),
+        snippet,
+        fc.array(action),
+        (stored, fallback, actions) => {
+          let state = createCollection(stored, fallback);
+          for (const next of actions) {
+            state = snippetReducer(state, next);
+            expect(state.snippets.length).toBeGreaterThan(0);
+            expect(activeSnippet(state).id).toBe(state.activeId);
+            expect(new Set(state.snippets.map((s) => s.id)).size).toBe(state.snippets.length);
+          }
+        },
+      ),
+    );
+  });
+
+  test("create prepends and activates the new snippet", () => {
+    const first = createSnippet("First");
+    const second = createSnippet("Second");
+    const state = snippetReducer(createCollection([first], first), {
+      type: "create",
+      snippet: second,
+    });
+    expect(state).toEqual({ snippets: [second, first], activeId: second.id });
+  });
+
+  test("update changes only the active snippet", () => {
+    const first = createSnippet("First");
+    const second = createSnippet("Second");
+    const state = snippetReducer(createCollection([first, second], first), {
+      type: "update",
+      patch: { code: "x" },
+      now: 42,
+    });
+    expect(state.snippets).toEqual([{ ...first, code: "x", updatedAt: 42 }, second]);
+  });
+
+  test("deleting the active snippet activates the first remaining one", () => {
+    const first = createSnippet("First");
+    const second = createSnippet("Second");
+    const collection = snippetReducer(createCollection([first, second], first), {
+      type: "select",
+      id: second.id,
+    });
+    const state = snippetReducer(collection, { type: "delete", id: second.id, replacement: first });
+    expect(state).toEqual({ snippets: [first], activeId: first.id });
+  });
+
+  test("deleting the last snippet replaces it", () => {
+    const only = createSnippet("Only");
+    const replacement = createSnippet("Replacement");
+    const state = snippetReducer(createCollection([only], only), {
+      type: "delete",
+      id: only.id,
+      replacement,
+    });
+    expect(state).toEqual({ snippets: [replacement], activeId: replacement.id });
   });
 });

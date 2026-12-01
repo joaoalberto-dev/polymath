@@ -8,7 +8,7 @@ import {
   TerminalIcon,
   Trash2Icon,
 } from "lucide-react";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useReducer, useState } from "react";
 import { browser } from "react-dom";
 import { DEFAULT_PANE_WIDTH, type PaneLayout, SnippetPanes } from "@/components/snippet-panes";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,14 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { useStoredState } from "@/hooks/use-stored-state";
-import { createSnippet, loadSnippets, saveSnippets, type Snippet } from "@/lib/snippets";
+import {
+  activeSnippet,
+  createCollection,
+  createSnippet,
+  loadSnippets,
+  saveSnippets,
+  snippetReducer,
+} from "@/lib/snippets";
 
 const isLayout = (value: unknown): value is PaneLayout => value === "centered" || value === "full";
 const isWidth = (value: unknown): value is number => typeof value === "number" && value > 0;
@@ -38,12 +45,11 @@ const isBoolean = (value: unknown): value is boolean => typeof value === "boolea
 export function Workspace() {
   use(browser("Snippets are stored in localStorage."));
 
-  const [snippets, setSnippets] = useState<Snippet[]>(() => {
-    const stored = loadSnippets(localStorage);
-    return stored.length > 0 ? stored : [createSnippet("Counter")];
-  });
-  const [activeId, setActiveId] = useState(() => snippets[0]?.id);
-  const active = snippets.find((snippet) => snippet.id === activeId) ?? snippets[0];
+  const [collection, dispatch] = useReducer(snippetReducer, undefined, () =>
+    createCollection(loadSnippets(localStorage), createSnippet("Counter")),
+  );
+  const { snippets } = collection;
+  const active = activeSnippet(collection);
 
   useEffect(() => saveSnippets(localStorage, snippets), [snippets]);
 
@@ -51,27 +57,6 @@ export function Workspace() {
   const [width, setWidth] = useStoredState("polymath:pane-width", DEFAULT_PANE_WIDTH, isWidth);
   const [consoleVisible, setConsoleVisible] = useStoredState("polymath:console", false, isBoolean);
   const [consoleCount, setConsoleCount] = useState(0);
-
-  function updateActive(patch: Partial<Pick<Snippet, "title" | "code">>) {
-    setSnippets((current) =>
-      current.map((snippet) =>
-        snippet.id === active?.id ? { ...snippet, ...patch, updatedAt: Date.now() } : snippet,
-      ),
-    );
-  }
-
-  function addSnippet() {
-    const snippet = createSnippet(`Snippet ${snippets.length + 1}`);
-    setSnippets((current) => [snippet, ...current]);
-    setActiveId(snippet.id);
-  }
-
-  function deleteSnippet(id: string) {
-    const remaining = snippets.filter((snippet) => snippet.id !== id);
-    const next = remaining.length > 0 ? remaining : [createSnippet("Counter")];
-    setSnippets(next);
-    if (id === active?.id) setActiveId(next[0]?.id);
-  }
 
   return (
     <SidebarProvider className="h-svh min-h-0">
@@ -82,7 +67,15 @@ export function Workspace() {
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupLabel>Snippets</SidebarGroupLabel>
-            <SidebarGroupAction title="New snippet" onClick={addSnippet}>
+            <SidebarGroupAction
+              title="New snippet"
+              onClick={() =>
+                dispatch({
+                  type: "create",
+                  snippet: createSnippet(`Snippet ${snippets.length + 1}`),
+                })
+              }
+            >
               <PlusIcon />
               <span className="sr-only">New snippet</span>
             </SidebarGroupAction>
@@ -91,8 +84,8 @@ export function Workspace() {
                 {snippets.map((snippet) => (
                   <SidebarMenuItem key={snippet.id}>
                     <SidebarMenuButton
-                      isActive={snippet.id === active?.id}
-                      onClick={() => setActiveId(snippet.id)}
+                      isActive={snippet.id === active.id}
+                      onClick={() => dispatch({ type: "select", id: snippet.id })}
                     >
                       <FileCodeIcon />
                       <span>{snippet.title || "Untitled"}</span>
@@ -100,7 +93,13 @@ export function Workspace() {
                     <SidebarMenuAction
                       showOnHover
                       title="Delete snippet"
-                      onClick={() => deleteSnippet(snippet.id)}
+                      onClick={() =>
+                        dispatch({
+                          type: "delete",
+                          id: snippet.id,
+                          replacement: createSnippet("Counter"),
+                        })
+                      }
                     >
                       <Trash2Icon />
                       <span className="sr-only">Delete {snippet.title}</span>
@@ -118,8 +117,10 @@ export function Workspace() {
           <SidebarTrigger />
           <input
             aria-label="Snippet title"
-            value={active?.title ?? ""}
-            onChange={(event) => updateActive({ title: event.target.value })}
+            value={active.title}
+            onChange={(event) =>
+              dispatch({ type: "update", patch: { title: event.target.value }, now: Date.now() })
+            }
             placeholder="Untitled"
             className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none"
           />
@@ -147,18 +148,16 @@ export function Workspace() {
             {layout === "full" ? <Minimize2Icon /> : <Maximize2Icon />}
           </Button>
         </header>
-        {active && (
-          <SnippetPanes
-            key={active.id}
-            code={active.code}
-            onCodeChange={(code) => updateActive({ code })}
-            layout={layout}
-            width={width}
-            onWidthChange={setWidth}
-            consoleVisible={consoleVisible}
-            onConsoleCountChange={setConsoleCount}
-          />
-        )}
+        <SnippetPanes
+          key={active.id}
+          code={active.code}
+          onCodeChange={(code) => dispatch({ type: "update", patch: { code }, now: Date.now() })}
+          layout={layout}
+          width={width}
+          onWidthChange={setWidth}
+          consoleVisible={consoleVisible}
+          onConsoleCountChange={setConsoleCount}
+        />
       </SidebarInset>
     </SidebarProvider>
   );
