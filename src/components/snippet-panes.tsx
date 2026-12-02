@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { CodeEditor } from "@/components/code-editor";
-import { Preview } from "@/components/preview";
+import { Preview, type PreviewHandle } from "@/components/preview";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import {
@@ -23,6 +23,11 @@ const PREVIEW_DEBOUNCE_MS = 150;
 const SIDES: readonly Side[] = ["left", "right"];
 
 type SnippetPanesProps = {
+  previewRef?: Ref<PreviewHandle>;
+  /** The lesson above the editor and preview, if there is one. */
+  thread?: ReactNode;
+  composer?: ReactNode;
+  cellRef?: Ref<HTMLDivElement>;
   language: Language;
   code: string;
   onCodeChange: (code: string) => void;
@@ -35,6 +40,10 @@ type SnippetPanesProps = {
 };
 
 export function SnippetPanes({
+  previewRef,
+  thread,
+  composer,
+  cellRef,
   language,
   code,
   onCodeChange,
@@ -46,84 +55,116 @@ export function SnippetPanes({
   onConsoleCountChange,
 }: SnippetPanesProps) {
   const previewCode = useDebouncedValue(code, PREVIEW_DEBOUNCE_MS);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<WidthDrag>({ status: "idle" });
   const centered = layout === "centered";
 
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    // The editor and preview come last, so a snippet opens on them with its lesson above.
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, []);
+
   function availableWidth() {
-    const container = containerRef.current;
+    const container = scrollerRef.current;
     if (!container) return Number.POSITIVE_INFINITY;
     const style = getComputedStyle(container);
     return container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   }
 
   const card = cn(centered && "overflow-hidden rounded-xl border shadow-page");
+  const column = { width: centered ? width : "100%" };
 
   return (
     <div
-      ref={containerRef}
       data-layout={layout}
       className={cn(
-        "flex min-h-0 flex-1 justify-center",
-        centered && "bg-desk p-4 md:p-10",
+        "flex min-h-0 flex-1 flex-col",
+        centered && "bg-desk",
         // Iframes swallow pointer events, which would cut a drag short.
         drag.status === "dragging" && "cursor-ew-resize select-none [&_iframe]:pointer-events-none",
       )}
     >
       <div
-        data-testid="snippet-panes"
-        className="relative h-full max-w-full"
-        style={{ width: centered ? width : "100%" }}
+        ref={scrollerRef}
+        data-slot="lesson-scroller"
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto [container-type:size]",
+          centered && "p-4 md:p-10",
+        )}
       >
-        {centered &&
-          SIDES.map((side) => (
-            <WidthHandle
-              key={side}
-              side={side}
-              width={width}
-              dragging={drag.status === "dragging" && drag.side === side}
-              onDragStart={(clientX) =>
-                setDrag({ status: "dragging", side, startX: clientX, startWidth: width })
-              }
-              onDragMove={(clientX) => {
-                if (drag.status === "dragging") {
-                  onWidthChange(widthFromDrag(drag, clientX, availableWidth()));
-                }
-              }}
-              onDragEnd={() => setDrag({ status: "idle" })}
-              onKey={(key) => onWidthChange(widthFromKey(width, side, key, availableWidth()))}
-            />
-          ))}
-        <ResizablePanelGroup orientation="vertical" className="h-full">
-          <ResizablePanel defaultSize="50%" minSize="10%" className={card}>
-            <Preview
-              language={language}
-              code={previewCode}
-              consoleVisible={consoleVisible}
-              theme={theme}
-              onConsoleCountChange={onConsoleCountChange}
-            />
-          </ResizablePanel>
-          <ResizableHandle
-            withHandle
-            className={cn(
-              centered && [
-                "bg-transparent aria-[orientation=horizontal]:h-10",
-                "[&>div]:h-10 [&>div]:opacity-0 [&>div]:transition-opacity",
-                "data-[separator=active]:[&>div]:opacity-100 data-[separator=focus]:[&>div]:opacity-100 data-[separator=hover]:[&>div]:opacity-100",
-              ],
-            )}
-          />
-          <ResizablePanel defaultSize="50%" minSize="10%" className={card}>
-            <CodeEditor
-              settings={language.editor}
-              value={code}
-              onValueChange={onCodeChange}
-              className="size-full"
-            />
-          </ResizablePanel>
-        </ResizablePanelGroup>
+        <div className="mx-auto flex max-w-full flex-col gap-10" style={column}>
+          {thread && (
+            <div className={cn("bg-card p-6", centered ? card : "border-b")}>{thread}</div>
+          )}
+          <div ref={cellRef} data-testid="snippet-panes" className="relative h-[100cqh] shrink-0">
+            {centered &&
+              SIDES.map((side) => (
+                <WidthHandle
+                  key={side}
+                  side={side}
+                  width={width}
+                  dragging={drag.status === "dragging" && drag.side === side}
+                  onDragStart={(clientX) =>
+                    setDrag({ status: "dragging", side, startX: clientX, startWidth: width })
+                  }
+                  onDragMove={(clientX) => {
+                    if (drag.status === "dragging") {
+                      onWidthChange(widthFromDrag(drag, clientX, availableWidth()));
+                    }
+                  }}
+                  onDragEnd={() => setDrag({ status: "idle" })}
+                  onKey={(key) => onWidthChange(widthFromKey(width, side, key, availableWidth()))}
+                />
+              ))}
+            <ResizablePanelGroup orientation="vertical" className="h-full">
+              <ResizablePanel defaultSize="50%" minSize="10%" className={card}>
+                <Preview
+                  ref={previewRef}
+                  language={language}
+                  code={previewCode}
+                  consoleVisible={consoleVisible}
+                  theme={theme}
+                  onConsoleCountChange={onConsoleCountChange}
+                />
+              </ResizablePanel>
+              <ResizableHandle
+                withHandle
+                className={cn(
+                  centered && [
+                    "bg-transparent aria-[orientation=horizontal]:h-10",
+                    "[&>div]:h-10 [&>div]:opacity-0 [&>div]:transition-opacity",
+                    "data-[separator=active]:[&>div]:opacity-100 data-[separator=focus]:[&>div]:opacity-100 data-[separator=hover]:[&>div]:opacity-100",
+                  ],
+                )}
+              />
+              <ResizablePanel defaultSize="50%" minSize="10%" className={card}>
+                <CodeEditor
+                  settings={language.editor}
+                  value={code}
+                  onValueChange={onCodeChange}
+                  className="size-full"
+                />
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          </div>
+        </div>
       </div>
+      {composer && (
+        <div
+          className={cn(
+            "flex justify-center",
+            centered ? "px-4 pb-4 md:px-10 md:pb-6" : "border-t",
+          )}
+        >
+          <div
+            className={cn("max-w-full bg-card", centered && "rounded-xl border shadow-page")}
+            style={column}
+          >
+            {composer}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

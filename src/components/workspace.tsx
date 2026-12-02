@@ -13,7 +13,7 @@ import { use, useEffect, useReducer, useState } from "react";
 import { browser } from "react-dom";
 import { DeleteSnippetAction } from "@/components/delete-snippet-action";
 import { ShareSnippetButton } from "@/components/share-snippet-button";
-import { SnippetPanes } from "@/components/snippet-panes";
+import { SnippetLesson } from "@/components/snippet-lesson";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TutorSettings } from "@/components/tutor-settings";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ import {
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useStoredState } from "@/hooks/use-stored-state";
 import { useTheme } from "@/hooks/use-theme";
+import { useTutorModels } from "@/hooks/use-tutor-models";
 import { LANGUAGES } from "@/lib/languages";
 import { DEFAULT_PANE_WIDTH, isPaneLayout, isPaneWidth } from "@/lib/pane-layout";
 import { decodeShare, encodeShare, withHash } from "@/lib/share";
@@ -104,6 +105,7 @@ export function Workspace() {
   const [consoleVisible, setConsoleVisible] = useStoredState("polymath:console", false, isBoolean);
   const [consoleCount, setConsoleCount] = useState(0);
   const { preference, setPreference, theme } = useTheme();
+  const models = useTutorModels();
 
   return (
     <SidebarProvider className="h-svh min-h-0">
@@ -229,8 +231,11 @@ export function Workspace() {
             {layout === "full" ? <Minimize2Icon /> : <Maximize2Icon />}
           </Button>
         </header>
-        <SnippetPanes
+        <SnippetLesson
           key={active.id}
+          snippet={active}
+          models={models}
+          dispatch={dispatch}
           language={language}
           code={active.code}
           onCodeChange={(code) => dispatch({ type: "update", patch: { code }, now: Date.now() })}
