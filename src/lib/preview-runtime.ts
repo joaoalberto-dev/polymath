@@ -1,4 +1,4 @@
-import type { PreviewEvent, PreviewMessage } from "./preview-protocol";
+import type { ConsoleLevel, ConsoleLine, PreviewEvent, PreviewMessage } from "./preview-protocol";
 
 /*
  * Everything exported here runs inside the preview iframe: preview-document serializes each
@@ -120,8 +120,6 @@ export function formatValue(value: unknown, depth = 0, seen = new WeakSet<object
   return `${prefix}{${entries.length > 0 ? ` ${entries.join(", ")} ` : ""}}`;
 }
 
-type ConsoleLevel = "log" | "info" | "warn" | "error" | "debug";
-
 export type RunTarget = { root: HTMLElement; showError: (error: unknown) => void };
 
 export type MountedRun = { unmount: () => void };
@@ -146,6 +144,7 @@ export function startPreviewRuntime<Loaded>(env: PreviewRuntimeEnv<Loaded>): voi
   const levels: readonly ConsoleLevel[] = ["log", "info", "warn", "error", "debug"];
   let run: { id: number; mounted: MountedRun | undefined } = { id: 0, mounted: undefined };
   let countReport: Promise<void> | undefined;
+  let lines: ConsoleLine[] = [];
 
   function reportConsoleCount() {
     countReport ??= Promise.resolve().then(() => {
@@ -168,6 +167,7 @@ export function startPreviewRuntime<Loaded>(env: PreviewRuntimeEnv<Loaded>): voi
     elements.root.replaceChildren();
     delete elements.root.dataset.result;
     elements.console.replaceChildren();
+    lines = [];
     elements.error.hidden = true;
     reportConsoleCount();
     return run.id;
@@ -190,6 +190,7 @@ export function startPreviewRuntime<Loaded>(env: PreviewRuntimeEnv<Loaded>): voi
       const line = elements.console.ownerDocument.createElement("div");
       line.className = `line ${level}`;
       line.textContent = args.map((arg) => env.formatValue(arg)).join(" ");
+      lines.push({ level, text: line.textContent });
       elements.console.append(line);
       elements.console.scrollTop = elements.console.scrollHeight;
       reportConsoleCount();
@@ -211,6 +212,15 @@ export function startPreviewRuntime<Loaded>(env: PreviewRuntimeEnv<Loaded>): voi
         break;
       case "theme":
         elements.root.ownerDocument.documentElement.style.colorScheme = message.theme;
+        break;
+      case "report":
+        host.post({
+          type: "report",
+          report: {
+            error: elements.error.hidden ? null : elements.error.textContent,
+            console: lines,
+          },
+        });
         break;
     }
   });

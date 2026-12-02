@@ -7,10 +7,19 @@ const message = fc.oneof(
   fc.record({ type: fc.constant("error"), message: fc.string() }),
   fc.record({ type: fc.constant("console"), visible: fc.boolean() }),
   fc.record({ type: fc.constant("theme"), theme: fc.constantFrom("light", "dark") }),
+  fc.record({ type: fc.constant("report") }),
 );
+const consoleLine = fc.record({
+  level: fc.constantFrom("log", "info", "warn", "error", "debug"),
+  text: fc.string(),
+});
 const event = fc.oneof(
   fc.record({ type: fc.constant("ready") }),
   fc.record({ type: fc.constant("console-count"), count: fc.nat() }),
+  fc.record({
+    type: fc.constant("report"),
+    report: fc.record({ error: fc.option(fc.string()), console: fc.array(consoleLine) }),
+  }),
 );
 
 describe("preview protocol", () => {
@@ -43,6 +52,10 @@ describe("preview protocol", () => {
     expect(isPreviewMessage({ type: "ready" })).toBe(false);
     expect(isPreviewEvent({ type: "console-count", count: "1" })).toBe(false);
     expect(isPreviewEvent({ type: "run", code: "" })).toBe(false);
+    expect(isPreviewEvent({ type: "report", report: { error: 1, console: [] } })).toBe(false);
+    expect(
+      isPreviewEvent({ type: "report", report: { error: null, console: [{ level: "trace" }] } }),
+    ).toBe(false);
     expect(isPreviewEvent(null)).toBe(false);
   });
 });
