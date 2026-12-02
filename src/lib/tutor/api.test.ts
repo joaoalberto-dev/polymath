@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { handleTutorApi as handle } from "./api";
 import type { ModelTier } from "./model-tier";
-import { CHAT_PATH, type Fetcher, TOKEN_PATH } from "./protocol";
+import { modelsFor } from "./models";
+import { CHAT_PATH, type Fetcher, MODELS_PATH, TOKEN_PATH } from "./protocol";
 import { tokenCookie } from "./token-cookie";
 
 const handleTutorApi = (incoming: Request, upstream: Fetcher, tier: ModelTier = "any") =>
@@ -210,5 +211,25 @@ describe("tutor API: chat", () => {
 
     const get = await handleTutorApi(request(CHAT_PATH), unusedUpstream());
     expect(get.status).toBe(405);
+  });
+});
+
+describe("tutor API: models", () => {
+  test("lists the models of the Worker's tier", async () => {
+    const free = await handleTutorApi(request(MODELS_PATH), unusedUpstream(), "free");
+    expect(await free.json()).toEqual(modelsFor("free"));
+    expect(free.headers.get("Cache-Control")).toBe("no-store");
+
+    const any = await handleTutorApi(request(MODELS_PATH), unusedUpstream(), "any");
+    expect(await any.json()).toEqual(modelsFor("any"));
+  });
+
+  test("only answers GET", async () => {
+    const response = await handleTutorApi(
+      request(MODELS_PATH, { method: "POST" }),
+      unusedUpstream(),
+    );
+    expect(response.status).toBe(405);
+    expect(response.headers.get("Allow")).toBe("GET");
   });
 });

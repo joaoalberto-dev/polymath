@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
-import { readTokenStatus, removeToken, saveToken, streamChat } from "./client";
-import { CHAT_PATH, type ChatRequest, type Fetcher, TOKEN_PATH } from "./protocol";
+import { readModels, readTokenStatus, removeToken, saveToken, streamChat } from "./client";
+import { CHAT_PATH, type ChatRequest, type Fetcher, MODELS_PATH, TOKEN_PATH } from "./protocol";
 
 const returning = (response: Response | Error) =>
   vi.fn<Fetcher>(async () => {
@@ -20,6 +20,15 @@ describe("tutor client", () => {
     ["a network failure", new Error("offline")],
   ])("reads an unreachable API on %s", async (_, outcome) => {
     expect(await readTokenStatus(returning(outcome))).toBeUndefined();
+  });
+
+  test("reads the models the tutor offers", async () => {
+    const list = { models: [{ id: "a:free", label: "A" }], default: "a:free" };
+    const fetcher = returning(Response.json(list));
+    expect(await readModels(fetcher)).toEqual(list);
+    expect(fetcher).toHaveBeenCalledWith(MODELS_PATH);
+    expect(await readModels(returning(Response.json({ models: [] })))).toBeUndefined();
+    expect(await readModels(returning(new Error("offline")))).toBeUndefined();
   });
 
   test("saves the trimmed token with a PUT", async () => {

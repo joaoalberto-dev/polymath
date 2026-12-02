@@ -2,8 +2,11 @@ import {
   CHAT_PATH,
   type ChatRequest,
   type Fetcher,
+  isModelList,
   isTokenStatus,
   isTutorError,
+  type ModelList,
+  MODELS_PATH,
   TOKEN_PATH,
 } from "./protocol";
 import { finishSse, readSseChunk, type StreamEvent } from "./stream";
@@ -26,6 +29,17 @@ export async function readTokenStatus(fetcher: Fetcher): Promise<boolean | undef
     const response = await fetcher(TOKEN_PATH, { cache: "no-store" });
     const body = await readBody(response);
     return response.ok && isTokenStatus(body) ? body.configured : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Resolves to `undefined` when the tutor API cannot be reached. */
+export async function readModels(fetcher: Fetcher): Promise<ModelList | undefined> {
+  try {
+    const response = await fetcher(MODELS_PATH);
+    const body = await readBody(response);
+    return response.ok && isModelList(body) ? body : undefined;
   } catch {
     return undefined;
   }

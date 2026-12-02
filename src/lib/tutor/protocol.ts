@@ -1,5 +1,6 @@
 export const TOKEN_PATH = "/api/tutor/token";
 export const CHAT_PATH = "/api/tutor/chat";
+export const MODELS_PATH = "/api/tutor/models";
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -20,6 +21,10 @@ export type ChatRole = "system" | "user" | "assistant";
 export type ChatMessage = { role: ChatRole; content: string };
 
 export type ChatRequest = { model: string; messages: ChatMessage[] };
+
+export type TutorModel = { id: string; label: string };
+
+export type ModelList = { models: TutorModel[]; default: string };
 
 const MAX_TOKEN_LENGTH = 256;
 
@@ -74,5 +79,18 @@ export function isChatRequest(value: unknown): value is ChatRequest {
     Array.isArray(value.messages) &&
     value.messages.length > 0 &&
     value.messages.every(isChatMessage)
+  );
+}
+
+function isTutorModel(value: unknown): value is TutorModel {
+  return isRecord(value) && typeof value.id === "string" && typeof value.label === "string";
+}
+
+export function isModelList(value: unknown): value is ModelList {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.models) &&
+    value.models.every(isTutorModel) &&
+    value.models.some((model) => model.id === value.default)
   );
 }

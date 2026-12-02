@@ -4,18 +4,25 @@ import {
   type Fetcher,
   isChatRequest,
   isTokenShaped,
+  type ModelList,
+  MODELS_PATH,
   TOKEN_PATH,
   type TokenStatus,
   type TutorErrorCode,
 } from "./protocol";
 import { isModelAllowed, type ModelTier } from "./model-tier";
+import { modelsFor } from "./models";
 import { expiredTokenCookie, readTokenCookie, tokenCookie } from "./token-cookie";
 
 const OPENROUTER_API = "https://openrouter.ai/api/v1";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-function json(body: TokenStatus | { error: TutorErrorCode }, status: number, headers = {}) {
+function json(
+  body: TokenStatus | ModelList | { error: TutorErrorCode },
+  status: number,
+  headers = {},
+) {
   return Response.json(body, { status, headers: { ...NO_STORE, ...headers } });
 }
 
@@ -135,6 +142,8 @@ export async function handleTutorApi(
       return handleToken(request, upstream);
     case CHAT_PATH:
       return handleChat(request, upstream, tier);
+    case MODELS_PATH:
+      return request.method === "GET" ? json(modelsFor(tier), 200) : methodNotAllowed("GET");
     default:
       return new Response(null, { status: 404, headers: NO_STORE });
   }
