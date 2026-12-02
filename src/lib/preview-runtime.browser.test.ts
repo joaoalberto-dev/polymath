@@ -175,6 +175,24 @@ describe("startPreviewRuntime", () => {
     expect(runtime.posted).toEqual([{ type: "ready" }, { type: "console-count", count: 2 }]);
   });
 
+  test("reports the last run's error and console lines", async () => {
+    const runtime = createRuntime();
+    runtime.env.console.log("before");
+    runtime.send({ type: "error", message: "SyntaxError: nope" });
+    runtime.env.console.warn("careful", 1);
+    runtime.send({ type: "report" });
+    expect(runtime.posted.at(-1)).toEqual({
+      type: "report",
+      report: { error: "SyntaxError: nope", console: [{ level: "warn", text: "careful 1" }] },
+    });
+
+    runtime.modules.set("app", async () => "app");
+    runtime.send({ type: "run", code: "app" });
+    await vi.waitFor(() => expect(runtime.mounts).toHaveLength(1));
+    runtime.send({ type: "report" });
+    expect(runtime.posted.at(-1)).toEqual({ type: "report", report: { error: null, console: [] } });
+  });
+
   test("toggles the console panel", () => {
     const runtime = createRuntime();
     runtime.send({ type: "console", visible: true });
