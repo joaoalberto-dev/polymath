@@ -15,6 +15,7 @@ import { DeleteSnippetAction } from "@/components/delete-snippet-action";
 import { ShareSnippetButton } from "@/components/share-snippet-button";
 import { SnippetPanes } from "@/components/snippet-panes";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { TutorSettings } from "@/components/tutor-settings";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -178,7 +179,8 @@ export function Workspace() {
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
-        <SidebarFooter className="p-3">
+        <SidebarFooter className="gap-0 p-3">
+          <TutorSettings />
           <ThemeToggle preference={preference} onPreferenceChange={setPreference} />
         </SidebarFooter>
       </Sidebar>

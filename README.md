@@ -59,9 +59,14 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+The AI tutor's API is a Cloudflare Worker (`src/worker/`). To use it in development, also run
+`npm run dev:api` in a second terminal: `next dev` forwards `/api/*` to it on port 8787. Then open
+**Tutor** in the sidebar and paste an [OpenRouter API key](https://openrouter.ai/keys).
+
 | Script                  | Description                                  |
 | ----------------------- | -------------------------------------------- |
 | `npm run dev`           | Start the dev server                         |
+| `npm run dev:api`       | Serve the tutor API Worker on port 8787      |
 | `npm run build`         | Production build                             |
 | `npm run lint`          | Lint with oxlint                             |
 | `npm run format`        | Format with oxfmt                            |
@@ -90,10 +95,13 @@ src/
     snippet-panes.tsx       Preview/editor layout, width and height resizing
     code-editor.tsx         Minimal code editor
     preview.tsx             Sandboxed iframe that runs snippets
+    tutor-settings.tsx      Tutor menu: save or remove the OpenRouter key
     ui/                     shadcn/ui components
   hooks/                    Debounce, localStorage state, mobile breakpoint
   lib/
     transpile.ts            Snippet → ES module (Sucrase + import rewriting)
     preview-document.ts     HTML and runtime of the preview iframe
     snippets.ts             Snippet model and storage
+    tutor/                  Tutor API (routes, key cookie) and its browser client
+  worker/                   Cloudflare Worker entry for /api/*
 ```
