@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { describe, expect, test, vi } from "vitest";
 import { handleTutorApi as handle } from "./api";
 import type { ModelTier } from "./model-tier";
@@ -158,6 +159,28 @@ describe("tutor API: chat", () => {
       "X-Title": "Polymath",
     });
     expect(JSON.parse(String(init?.body))).toEqual({ ...chat, stream: true });
+  });
+
+  test("property: a forwarded reply forbids proxies from transforming it", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ min: 200, max: 599 }),
+        fc.constantFrom("text/event-stream", "application/json"),
+        async (status, contentType) => {
+          const response = await handleTutorApi(
+            request(CHAT_PATH, {
+              method: "POST",
+              headers: { Cookie: COOKIE },
+              body: JSON.stringify(chat),
+            }),
+            upstreamReturning(
+              new Response(null, { status, headers: { "Content-Type": contentType } }),
+            ),
+          );
+          expect(response.headers.get("Cache-Control")).toBe("no-store, no-transform");
+        },
+      ),
+    );
   });
 
   test("passes OpenRouter's error status through", async () => {
