@@ -51,8 +51,16 @@ describe("tutor Markdown: blocks", () => {
     expect(parseMarkdown(source)).toEqual([
       { type: "heading", children: [text("Reducers")] },
       { type: "paragraph", children: [text("A reducer takes the state.")] },
-      { type: "list", ordered: false, items: [[text("one continued")], [text("two")]] },
-      { type: "list", ordered: true, items: [[text("first")], [text("second")]] },
+      {
+        type: "list",
+        ordered: false,
+        items: [[text("one continued")], [text("two")]],
+      },
+      {
+        type: "list",
+        ordered: true,
+        items: [[text("first")], [text("second")]],
+      },
       { type: "code", info: "tsx", code: "const a = 1;\n" },
     ]);
   });
@@ -91,14 +99,37 @@ describe("tutor Markdown: blocks", () => {
       .oneof(fc.string({ unit: "grapheme" }), fc.constantFrom("```js", "~~~", "  ```tsx", "`x`"))
       .filter((value) => !/[\r\n]/.test(value) && !/^\s*`{3,}\s*$/.test(value));
     fc.assert(
-      fc.property(fc.array(line, { maxLength: 8 }), (codeLines) => {
-        const code = codeLines.join("\n");
-        expect(parseMarkdown(`Do this:\n\`\`\`exercise\n${code}\n\`\`\`\nThen run it.`)).toEqual([
-          { type: "paragraph", children: [text("Do this:")] },
-          { type: "code", info: "exercise", code },
-          { type: "paragraph", children: [text("Then run it.")] },
-        ]);
+      fc.property(
+        fc
+          .array(line, { minLength: 1, maxLength: 8 })
+          .filter((lines) => !lines.every((value) => value.trim() === "")),
+        (codeLines) => {
+          const code = codeLines.join("\n");
+          expect(parseMarkdown(`Do this:\n\`\`\`exercise\n${code}\n\`\`\`\nThen run it.`)).toEqual([
+            { type: "paragraph", children: [text("Do this:")] },
+            { type: "code", info: "exercise", code },
+            { type: "paragraph", children: [text("Then run it.")] },
+          ]);
+        },
+      ),
+    );
+  });
+
+  test("property: a reply never holds a code block without code", () => {
+    const line = fc.oneof(
+      fc.string({ unit: "grapheme" }),
+      fc.constantFrom("```", "```tsx", "~~~", "", "   "),
+    );
+    fc.assert(
+      fc.property(fc.array(line, { maxLength: 12 }), (lines) => {
+        const codes = parseMarkdown(lines.join("\n")).flatMap((block) =>
+          block.type === "code" ? [block.code.trim()] : [],
+        );
+        expect(codes).not.toContain("");
       }),
     );
+    expect(parseMarkdown("```tsx\nlet a\n```\n```")).toEqual([
+      { type: "code", info: "tsx", code: "let a" },
+    ]);
   });
 });
