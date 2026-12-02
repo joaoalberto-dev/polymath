@@ -57,7 +57,11 @@ built for practice:
   indentation, native undo.
 - Known limits: the preview needs internet access (esm.sh, jsDelivr); an infinite loop freezes the
   tab; Python has no `input()` and C has no stdin; the C compiler is a large first download.
-- Deployed as a static export to Cloudflare Workers. No backend.
+- Deployed as a static export to Cloudflare Workers. The only server code is a stateless Worker
+  under `/api` that proxies the AI tutor to OpenRouter; it stores nothing.
+- The tutor uses the learner's own OpenRouter API key, entered in the sidebar's Tutor menu. It is
+  checked with OpenRouter and kept in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie scoped to
+  `/api/tutor`, so neither page scripts nor snippets can read it.
 - Engineering rules in `AGENTS.md` are binding (typed, tested, `npm run check` must pass).
 
 ## Brand Commitments

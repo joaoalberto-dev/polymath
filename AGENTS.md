@@ -37,6 +37,7 @@ checked by `npm run check`, and a change is done only when that command passes.
   | -------------------- | ------------------------------------------------- |
   | `src/lib/`           | only `src/lib/` (no React, no Next.js)            |
   | `src/hooks/`         | `src/lib/`                                        |
+  | `src/worker/`        | `src/lib/`                                        |
   | `src/components/ui/` | `src/components/ui/`, `src/hooks/`, `@/lib/utils` |
   | `src/components/`    | `src/components/`, `src/hooks/`, `src/lib/`       |
   | `src/app/`           | anything                                          |
@@ -48,6 +49,10 @@ checked by `npm run check`, and a change is done only when that command passes.
   and run its snippets. A language may import the interface and shared `src/lib/` code, never
   another language. Only the registry (`src/lib/languages/index.ts`) knows every language; the UI
   depends on `Language`, never on a specific one.
+
+- **The only server is a stateless Worker.** The app is a static export. `src/worker/` is the
+  Cloudflare Worker entry for `/api/*`; it holds no data and keeps its logic in `src/lib/` so it is
+  unit tested like the rest. Secrets stay in `HttpOnly` cookies that only the Worker reads.
 
 - **Executable architecture.** Architectural rules live in tooling (`.oxlintrc.json`, `tsconfig.json`,
   `vitest.config.mts`), not only in this document. When you add a rule here, enforce it there.
