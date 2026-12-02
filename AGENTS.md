@@ -53,6 +53,8 @@ checked by `npm run check`, and a change is done only when that command passes.
 - **The only server is a stateless Worker.** The app is a static export. `src/worker/` is the
   Cloudflare Worker entry for `/api/*`; it holds no data and keeps its logic in `src/lib/` so it is
   unit tested like the rest. Secrets stay in `HttpOnly` cookies that only the Worker reads.
+  In development the tutor only uses OpenRouter models with a free quota (IDs ending in `:free`):
+  `npm run dev:api` sets `MODEL_TIER=free` and the Worker rejects any other model.
 
 - **Executable architecture.** Architectural rules live in tooling (`.oxlintrc.json`, `tsconfig.json`,
   `vitest.config.mts`), not only in this document. When you add a rule here, enforce it there.
