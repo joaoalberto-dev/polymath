@@ -15,6 +15,7 @@ export type EditorSettings = {
 export type Language = {
   id: LanguageId;
   label: string;
+  fileExtension: `.${string}`;
   editor: EditorSettings;
   template: string;
   output: PreviewOutput;

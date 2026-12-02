@@ -17,6 +17,7 @@ const OUTPUT: PreviewOutput = "console";
 export const typescript: Language = {
   id: "typescript",
   label: "TypeScript",
+  fileExtension: ".ts",
   editor: { grammar: "ts", tabSize: 2, blockOpeners: "{([" },
   template: TEMPLATE,
   output: OUTPUT,

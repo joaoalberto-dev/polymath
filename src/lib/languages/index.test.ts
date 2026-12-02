@@ -6,6 +6,11 @@ test("every language is registered under its own id", () => {
   for (const [id, language] of Object.entries(LANGUAGES)) expect(language.id).toBe(id);
 });
 
+test("every language has its own file extension", () => {
+  const extensions = Object.values(LANGUAGES).map((language) => language.fileExtension);
+  expect(new Set(extensions).size).toBe(extensions.length);
+});
+
 test("every language's template compiles", () => {
   for (const language of Object.values(LANGUAGES)) {
     expect(language.compile(language.template)).toMatchObject({ ok: true });
