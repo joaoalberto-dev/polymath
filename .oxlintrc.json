@@ -54,6 +54,7 @@
                   "@/app/*",
                   "@/components/*",
                   "@/hooks/*",
+                  "@/worker/*",
                   "react/*",
                   "react-dom/*",
                   "next/*"
@@ -87,6 +88,7 @@
                   "@/app/*",
                   "@/components/*",
                   "@/hooks/*",
+                  "@/worker/*",
                   "react/*",
                   "react-dom/*",
                   "next/*"
@@ -103,6 +105,40 @@
       }
     },
     {
+      "files": ["src/worker/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "message": "worker/ is the server entry point: it may only depend on lib/."
+              },
+              {
+                "name": "react-dom",
+                "message": "worker/ is the server entry point: it may only depend on lib/."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@/app/*",
+                  "@/components/*",
+                  "@/hooks/*",
+                  "react/*",
+                  "react-dom/*",
+                  "next",
+                  "next/*"
+                ],
+                "message": "worker/ is the server entry point: it may only depend on lib/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/hooks/**"],
       "rules": {
         "no-restricted-imports": [
@@ -110,7 +146,7 @@
           {
             "patterns": [
               {
-                "group": ["@/app/*", "@/components/*"],
+                "group": ["@/app/*", "@/components/*", "@/worker/*"],
                 "message": "hooks/ must not depend on components or routes."
               }
             ]
@@ -126,7 +162,7 @@
           {
             "patterns": [
               {
-                "group": ["@/app/*"],
+                "group": ["@/app/*", "@/worker/*"],
                 "message": "components/ must not depend on routes."
               }
             ]
