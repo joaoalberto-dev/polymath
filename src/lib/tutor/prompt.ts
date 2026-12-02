@@ -1,4 +1,4 @@
-import type { Lesson, LessonEntry } from "@/lib/lesson";
+import { exerciseOf, type Lesson, type LessonEntry } from "@/lib/lesson";
 import type { RunReport } from "@/lib/preview-protocol";
 import { EXERCISE_INFO } from "./markdown";
 import { MENTOR_ROLE } from "./mentor";
@@ -38,7 +38,26 @@ export function describeRun(report: RunReport | null): string {
   ].join("\n");
 }
 
-function systemPrompt({ language, code, report }: LessonContext): string {
+export const SUBMISSION_HEADING = "I submit my solution:";
+
+/** The exercise the student works on: the latest one given, with how often it was submitted. */
+export function describeExercise(lesson: Lesson): string {
+  const given = lesson.findLastIndex((entry) => exerciseOf(entry) !== undefined);
+  const exercise = lesson[given];
+  const code = exercise && exerciseOf(exercise);
+  if (code === undefined) return "You have not given an exercise yet.";
+  const submissions = lesson.slice(given + 1).filter((entry) => entry.type === "submission").length;
+  return `The open exercise is the last one you gave:
+${fence(code)}
+
+${
+  submissions === 0
+    ? "The student has not submitted it yet."
+    : `The student has submitted it ${submissions} time${submissions === 1 ? "" : "s"}; the latest submission is the latest one in the conversation.`
+}`;
+}
+
+function systemPrompt({ language, code, lesson, report }: LessonContext): string {
   const exerciseFence = `\`\`\`${EXERCISE_INFO}`;
   return `${MENTOR_ROLE}
 
@@ -52,12 +71,15 @@ ${fence(code)}
 Its last run:
 ${describeRun(report)}
 
+${describeExercise(lesson)}
+
 ## How to reply
 
 - Write in Markdown: headings, paragraphs, lists, **bold**, *italics*, \`inline code\` and fenced code blocks. Do not use tables, images, links or HTML.
-- Answer in the language the student writes in, including its regional variant, and keep to it for the whole reply.
+- Answer in the language the student writes in, including its regional variant, and keep to it for the whole reply. Messages starting with "${SUBMISSION_HEADING}" are written by Polymath when the student submits, not by the student, so judge their language from their own questions.
 - Keep replies short: one idea at a time.
-- When you teach a concept, or the student asks for practice, end the reply with an exercise that practices it. When you review a submission, give the next exercise only once the current one is solved.
+- Give a new exercise only when there is no open exercise, when the student's latest submission solves the open one, or when the student asks for a different one. When you teach a concept and no exercise is open, end the reply with an exercise that practices it.
+- A question asked while an exercise is open is part of working on it: answer only that question and send the student back to the same exercise. Do not give an exercise block in that reply, not even a changed version of the open one.
 
 ## How to give an exercise
 
@@ -71,6 +93,7 @@ ${exerciseFence}
 - Its code is ${language.label} (${language.fileExtension}) and replaces the editor, so it must compile and run as is, before the student changes anything.
 - It is a scaffold, never a solution: leave the part the student must write empty or as a placeholder, and let its comments say what to complete, never how.
 - Do not reveal the answer anywhere: not in the exercise's comments, not in hidden code, not in the text around it, not in a description of what the finished code does differently.
+- To explain a concept the open exercise needs, use an example that differs from it, never its own code, calls or values.
 - Use other fenced blocks, with a language name as info string, only for short examples that do not solve the exercise.`;
 }
 
@@ -83,7 +106,7 @@ function toMessage(entry: LessonEntry): ChatMessage | undefined {
     case "submission":
       return {
         role: "user",
-        content: `I submit my solution:\n${fence(entry.code)}\n\nIts run:\n${describeRun(entry.report)}`,
+        content: `${SUBMISSION_HEADING}\n${fence(entry.code)}\n\nIts run:\n${describeRun(entry.report)}`,
       };
     case "draft":
       return undefined;
