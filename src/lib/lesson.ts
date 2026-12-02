@@ -56,9 +56,8 @@ export function startExercise(
   lesson: Lesson,
   code: string,
   exercise: string,
-  template: string,
 ): { lesson: LessonEntry[]; code: string } {
-  const untouched = code === (lessonCode(lesson) ?? template) || code === exercise;
+  const untouched = code === (lessonCode(lesson) ?? "") || code === exercise;
   return {
     lesson: untouched ? [...lesson] : [...lesson, { type: "draft", code }],
     code: exercise,

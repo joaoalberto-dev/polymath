@@ -2,6 +2,7 @@
 
 import {
   FileCodeIcon,
+  GraduationCapIcon,
   Maximize2Icon,
   Minimize2Icon,
   PlusIcon,
@@ -14,6 +15,7 @@ import { browser } from "react-dom";
 import { DeleteSnippetAction } from "@/components/delete-snippet-action";
 import { ShareSnippetButton } from "@/components/share-snippet-button";
 import { SnippetLesson } from "@/components/snippet-lesson";
+import { SnippetPanes } from "@/components/snippet-panes";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TutorSettings } from "@/components/tutor-settings";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -51,13 +54,25 @@ import { decodeShare, encodeShare, withHash } from "@/lib/share";
 import {
   activeSnippet,
   createCollection,
+  createLesson,
   createSnippet,
   loadSnippets,
   openSharedSnippet,
   saveSnippets,
   type SnippetCollection,
+  type SnippetMode,
   snippetReducer,
 } from "@/lib/snippets";
+
+const NEW_SNIPPET_GROUPS: readonly {
+  mode: SnippetMode;
+  label: string;
+  title: string;
+  itemSuffix: string;
+}[] = [
+  { mode: "lesson", label: "With tutor", title: "Lesson", itemSuffix: " with tutor" },
+  { mode: "playground", label: "Without tutor", title: "Snippet", itemSuffix: "" },
+];
 
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 
@@ -107,6 +122,17 @@ export function Workspace() {
   const { preference, setPreference, theme } = useTheme();
   const models = useTutorModels();
 
+  const panes = {
+    language,
+    onCodeChange: (code: string) => dispatch({ type: "update", patch: { code }, now: Date.now() }),
+    layout,
+    width,
+    onWidthChange: setWidth,
+    consoleVisible: language.output === "console" || consoleVisible,
+    theme,
+    onConsoleCountChange: setConsoleCount,
+  };
+
   return (
     <SidebarProvider className="h-svh min-h-0">
       <Sidebar>
@@ -129,23 +155,31 @@ export function Workspace() {
                 <PlusIcon />
                 <span className="sr-only">New snippet</span>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-40">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>New snippet</DropdownMenuLabel>
-                  {Object.values(LANGUAGES).map((option) => (
-                    <DropdownMenuItem
-                      key={option.id}
-                      onClick={() =>
-                        dispatch({
-                          type: "create",
-                          snippet: createSnippet(`Snippet ${snippets.length + 1}`, option.id),
-                        })
-                      }
-                    >
-                      {option.label}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuGroup>
+              <DropdownMenuContent align="start" className="w-44">
+                {NEW_SNIPPET_GROUPS.map((group, index) => (
+                  <DropdownMenuGroup key={group.mode}>
+                    {index > 0 && <DropdownMenuSeparator />}
+                    <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
+                    {Object.values(LANGUAGES).map((option) => (
+                      <DropdownMenuItem
+                        key={option.id}
+                        aria-label={`${option.label}${group.itemSuffix}`}
+                        onClick={() => {
+                          const title = `${group.title} ${snippets.length + 1}`;
+                          dispatch({
+                            type: "create",
+                            snippet:
+                              group.mode === "lesson"
+                                ? createLesson(title, option.id)
+                                : createSnippet(title, option.id),
+                          });
+                        }}
+                      >
+                        {option.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
             <SidebarGroupContent>
@@ -157,7 +191,13 @@ export function Workspace() {
                       isActive={snippet.id === active.id}
                       onClick={() => dispatch({ type: "select", id: snippet.id })}
                     >
-                      {snippet.shared ? <Share2Icon /> : <FileCodeIcon />}
+                      {snippet.shared ? (
+                        <Share2Icon />
+                      ) : snippet.mode === "lesson" ? (
+                        <GraduationCapIcon />
+                      ) : (
+                        <FileCodeIcon />
+                      )}
                       <span className="flex min-w-0">
                         <span className="truncate">{snippet.title || "Untitled"}</span>
                         <span aria-hidden className="shrink-0 text-muted-foreground/60">
@@ -231,21 +271,17 @@ export function Workspace() {
             {layout === "full" ? <Minimize2Icon /> : <Maximize2Icon />}
           </Button>
         </header>
-        <SnippetLesson
-          key={active.id}
-          snippet={active}
-          models={models}
-          dispatch={dispatch}
-          language={language}
-          code={active.code}
-          onCodeChange={(code) => dispatch({ type: "update", patch: { code }, now: Date.now() })}
-          layout={layout}
-          width={width}
-          onWidthChange={setWidth}
-          consoleVisible={language.output === "console" || consoleVisible}
-          theme={theme}
-          onConsoleCountChange={setConsoleCount}
-        />
+        {active.mode === "lesson" ? (
+          <SnippetLesson
+            key={active.id}
+            snippet={active}
+            models={models}
+            dispatch={dispatch}
+            {...panes}
+          />
+        ) : (
+          <SnippetPanes key={active.id} code={active.code} {...panes} />
+        )}
       </SidebarInset>
     </SidebarProvider>
   );

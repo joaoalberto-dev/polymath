@@ -9,6 +9,7 @@ import {
 import type { SharedSnippet } from "./share";
 import { type KeyValueStorage, readStored, writeStored } from "./storage";
 
+/** A playground is free practice; a lesson is a conversation with the tutor that hands out exercises. */
 export type Snippet = {
   id: string;
   title: string;
@@ -16,8 +17,11 @@ export type Snippet = {
   code: string;
   updatedAt: number;
   shared: boolean;
-  lesson: LessonEntry[];
-};
+} & ({ mode: "playground" } | { mode: "lesson"; lesson: LessonEntry[] });
+
+export type SnippetMode = Snippet["mode"];
+
+export type LessonSnippet = Extract<Snippet, { mode: "lesson" }>;
 
 const STORAGE_KEY = "polymath:snippets";
 
@@ -33,15 +37,23 @@ export function createSnippet(
     code,
     updatedAt: Date.now(),
     shared: false,
-    lesson: [],
+    mode: "playground",
   };
+}
+
+/** A lesson starts with an empty editor: the code comes from the tutor's first exercise. */
+export function createLesson(
+  title = "Untitled",
+  language: LanguageId = DEFAULT_LANGUAGE.id,
+): LessonSnippet {
+  return { ...createSnippet(title, language, ""), mode: "lesson", lesson: [] };
 }
 
 export function openSharedSnippet({ title, language, code }: SharedSnippet): Snippet {
   return { ...createSnippet(title, language, code), shared: true };
 }
 
-/** Snippets saved before sharing existed are local; before languages, React; before the tutor, without a lesson. */
+/** Snippets saved before sharing existed are local; before languages, React; before the tutor, playgrounds. */
 function parseSnippet(value: unknown): Snippet[] {
   if (typeof value !== "object" || value === null) return [];
   const {
@@ -51,17 +63,25 @@ function parseSnippet(value: unknown): Snippet[] {
     code,
     updatedAt,
     shared = false,
-    lesson = [],
+    mode = "playground",
+    lesson,
   } = value as Record<string, unknown>;
-  return typeof id === "string" &&
-    typeof title === "string" &&
-    isLanguageId(language) &&
-    typeof code === "string" &&
-    typeof updatedAt === "number" &&
-    typeof shared === "boolean" &&
-    Array.isArray(lesson)
-    ? [{ id, title, language, code, updatedAt, shared, lesson: lesson.filter(isLessonEntry) }]
-    : [];
+  if (
+    typeof id !== "string" ||
+    typeof title !== "string" ||
+    !isLanguageId(language) ||
+    typeof code !== "string" ||
+    typeof updatedAt !== "number" ||
+    typeof shared !== "boolean"
+  ) {
+    return [];
+  }
+  const base = { id, title, language, code, updatedAt, shared };
+  if (mode === "playground") return [{ ...base, mode }];
+  if (mode === "lesson" && Array.isArray(lesson)) {
+    return [{ ...base, mode, lesson: lesson.filter(isLessonEntry) }];
+  }
+  return [];
 }
 
 const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
@@ -117,12 +137,23 @@ function mapSnippet(
 const mapActive = (state: SnippetCollection, change: (snippet: Snippet) => Snippet) =>
   mapSnippet(state, state.activeId, change);
 
-function addReply(snippet: Snippet, text: string, complete: boolean): Snippet {
+/** Changes a lesson; a playground has no lesson, so it stays as it is. */
+function mapLesson(
+  state: SnippetCollection,
+  id: string,
+  now: number,
+  change: (snippet: LessonSnippet) => LessonSnippet,
+): SnippetCollection {
+  return mapSnippet(state, id, (snippet) =>
+    snippet.mode === "lesson" ? { ...change(snippet), updatedAt: now } : snippet,
+  );
+}
+
+function addReply(snippet: LessonSnippet, text: string, complete: boolean): LessonSnippet {
   const reply: LessonEntry = { type: "reply", text };
   const exercise = complete ? exerciseOf(reply) : undefined;
   if (exercise === undefined) return { ...snippet, lesson: [...snippet.lesson, reply] };
-  const template = LANGUAGES[snippet.language].template;
-  const started = startExercise(snippet.lesson, snippet.code, exercise, template);
+  const started = startExercise(snippet.lesson, snippet.code, exercise);
   return { ...snippet, code: started.code, lesson: [...started.lesson, reply] };
 }
 
@@ -158,17 +189,15 @@ export function snippetReducer(state: SnippetCollection, action: SnippetAction):
     case "share":
       return mapActive(state, (snippet) => ({ ...snippet, shared: true }));
     case "learn":
-      return mapSnippet(state, action.id, (snippet) => ({
+      return mapLesson(state, action.id, action.now, (snippet) => ({
         ...snippet,
         lesson: [...snippet.lesson, action.entry],
-        updatedAt: action.now,
       }));
     case "reply":
       return action.text
-        ? mapSnippet(state, action.id, (snippet) => ({
-            ...addReply(snippet, action.text, action.complete),
-            updatedAt: action.now,
-          }))
+        ? mapLesson(state, action.id, action.now, (snippet) =>
+            addReply(snippet, action.text, action.complete),
+          )
         : state;
     case "delete": {
       if (!state.snippets.some((snippet) => snippet.id === action.id)) return state;

@@ -11,7 +11,7 @@ A playground for practicing JavaScript and React. Write a snippet and see the re
   - Syntax and runtime errors are shown in the preview.
 - **Any npm package**: `react` and `react-dom` are built in. Other bare imports, such as `import confetti from "canvas-confetti"`, load from [esm.sh](https://esm.sh).
 - **Minimal editor**: syntax highlighting, Tab / Shift+Tab to indent and outdent, Enter keeps indentation, and native undo.
-- **Tutor**: each snippet can be a lesson. Ask the tutor below the editor; it explains, hands you an exercise that loads into the editor, and reviews the code you submit together with its errors and console output. The lesson is saved with the snippet and never included in share links. It uses your own [OpenRouter](https://openrouter.ai) key and a model you pick.
+- **Tutor**: create a snippet **with tutor** to get a lesson instead of a playground. It reads like a conversation: you ask, the tutor explains and proposes a challenge, the preview and editor appear below it, and the tutor reviews the code you submit (with its errors and console output), possibly with the next challenge. The lesson is saved with the snippet and never included in share links. It uses your own [OpenRouter](https://openrouter.ai) key and a model you pick.
 - **Console**: hidden by default. The header button shows the number of logged lines and toggles the console panel.
 - **Two layouts**:
   - **Centered** (default): preview and editor are rounded cards, 600px wide. Drag the grips on either side to change the width, or drag the gap between them to change their heights. Grips appear when the pointer is near them.
@@ -95,10 +95,12 @@ src/
   app/                      Next.js app (layout, page, global styles)
   components/
     workspace.tsx           Sidebar, header and snippet state
-    snippet-lesson.tsx      A snippet as a lesson: thread, editor and preview, composer
-    snippet-panes.tsx       Notebook layout, width and height resizing
+    snippet-panes.tsx       Playground layout
+    snippet-lesson.tsx      Lesson layout: conversation, exercise cell, composer
+    code-cell.tsx           Preview above editor, with height resizing
+    resizable-column.tsx    Centered column with width grips
     lesson-thread.tsx       The conversation with the tutor
-    lesson-composer.tsx     Ask, submit code, pick a model, stop a reply
+    lesson-composer.tsx     Ask, pick a model, stop a reply
     code-editor.tsx         Minimal code editor
     preview.tsx             Sandboxed iframe that runs snippets
     tutor-settings.tsx      Tutor menu: save or remove the OpenRouter key
@@ -108,7 +110,7 @@ src/
     transpile.ts            Snippet → ES module (Sucrase + import rewriting)
     preview-document.ts     HTML and runtime of the preview iframe
     snippets.ts             Snippet model and storage
-    lesson.ts               A snippet's lesson and how exercises replace the code
+    lesson.ts               A lesson's entries and how exercises replace the code
     tutor/                  Tutor API, streaming client, Markdown, prompt and models
   worker/                   Cloudflare Worker entry for /api/*
 ```

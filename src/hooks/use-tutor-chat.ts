@@ -1,35 +1,28 @@
 import { useEffect, useState } from "react";
 import type { Language } from "@/lib/languages";
-import { exerciseOf, type LearnerEntry } from "@/lib/lesson";
+import type { LearnerEntry } from "@/lib/lesson";
 import type { RunReport } from "@/lib/preview-protocol";
-import type { Snippet, SnippetAction } from "@/lib/snippets";
+import type { LessonSnippet, SnippetAction } from "@/lib/snippets";
 import { type ChatProblem, streamChat } from "@/lib/tutor/client";
 import { buildChatMessages } from "@/lib/tutor/prompt";
 
+/** A send first reads the last run, while the editor and preview are still on screen. */
 export type TutorChat =
   | { status: "idle" }
-  | { status: "streaming"; snippetId: string; text: string; controller: AbortController }
-  | { status: "failed"; snippetId: string; problem: Exclude<ChatProblem, "aborted"> };
+  | { status: "preparing" }
+  | { status: "streaming"; text: string; controller: AbortController }
+  | { status: "failed"; problem: Exclude<ChatProblem, "aborted"> };
 
 type TutorChatOptions = {
-  snippet: Snippet;
+  snippet: LessonSnippet;
   language: Pick<Language, "label" | "fileExtension">;
   model: string | undefined;
   dispatch: (action: SnippetAction) => void;
   readReport: () => Promise<RunReport | undefined>;
-  /** Called once a reply has handed the learner a new exercise. */
-  onExercise: () => void;
 };
 
 /** Sends the learner's questions and submissions to the tutor and streams its replies. */
-export function useTutorChat({
-  snippet,
-  language,
-  model,
-  dispatch,
-  readReport,
-  onExercise,
-}: TutorChatOptions) {
+export function useTutorChat({ snippet, language, model, dispatch, readReport }: TutorChatOptions) {
   const [chat, setChat] = useState<TutorChat>({ status: "idle" });
 
   const streaming = chat.status === "streaming" ? chat : undefined;
@@ -37,14 +30,14 @@ export function useTutorChat({
   useEffect(() => () => streaming?.controller.abort(), [streaming?.controller]);
 
   async function send(learn: (report: RunReport | null) => LearnerEntry) {
-    if (chat.status === "streaming" || model === undefined) return;
-    const controller = new AbortController();
+    if (chat.status === "preparing" || chat.status === "streaming" || model === undefined) return;
     const { id } = snippet;
-    setChat({ status: "streaming", snippetId: id, text: "", controller });
-
+    setChat({ status: "preparing" });
     const report = (await readReport()) ?? null;
     const entry = learn(report);
     dispatch({ type: "learn", id, entry, now: Date.now() });
+    const controller = new AbortController();
+    setChat({ status: "streaming", text: "", controller });
     const messages = buildChatMessages({
       language,
       code: snippet.code,
@@ -67,12 +60,11 @@ export function useTutorChat({
       },
     );
     dispatch({ type: "reply", id, text: reply, complete: result.ok, now: Date.now() });
-    if (result.ok && exerciseOf({ type: "reply", text: reply }) !== undefined) onExercise();
     setChat((current) => {
       if (!isThisChat(current)) return current;
       return result.ok || result.problem === "aborted"
         ? { status: "idle" }
-        : { status: "failed", snippetId: id, problem: result.problem };
+        : { status: "failed", problem: result.problem };
     });
   }
 

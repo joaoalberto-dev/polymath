@@ -1,14 +1,12 @@
-"use client";
-
-import { useEffect, useRef } from "react";
 import { CodeBlock } from "@/components/code-block";
 import { TutorMarkdown } from "@/components/tutor-markdown";
+import type { Language } from "@/lib/languages";
 import type { Lesson, LessonEntry } from "@/lib/lesson";
 import type { RunReport } from "@/lib/preview-protocol";
 
 type LessonThreadProps = {
   lesson: Lesson;
-  grammar: string;
+  language: Pick<Language, "label" | "editor">;
   /** The reply streaming in, empty until its first words arrive. */
   streaming: string | undefined;
   problem: string | undefined;
@@ -65,14 +63,22 @@ function Entry({ entry, grammar }: { entry: LessonEntry; grammar: string }) {
   }
 }
 
-/** The conversation above a snippet's editor and preview. */
-export function LessonThread({ lesson, grammar, streaming, problem }: LessonThreadProps) {
-  const streamingRef = useRef<HTMLElement>(null);
+/** A lesson's conversation, oldest first, or an invitation to start one. */
+export function LessonThread({ lesson, language, streaming, problem }: LessonThreadProps) {
+  const grammar = language.editor.grammar;
   const isStreaming = streaming !== undefined;
 
-  useEffect(() => {
-    if (isStreaming) streamingRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [isStreaming]);
+  if (lesson.length === 0 && !isStreaming && !problem) {
+    return (
+      <div className="flex flex-col gap-1 py-6 text-center text-sm/6">
+        <p className="font-medium">What do you want to learn?</p>
+        <p className="text-muted-foreground">
+          Ask the tutor about {language.label}. It explains, then gives you a challenge to solve
+          right here.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6 text-sm/6">
@@ -80,7 +86,7 @@ export function LessonThread({ lesson, grammar, streaming, problem }: LessonThre
         <Entry key={index} entry={entry} grammar={grammar} />
       ))}
       {isStreaming && (
-        <section ref={streamingRef} aria-live="polite" aria-busy>
+        <section aria-live="polite" aria-busy>
           <Label>Tutor</Label>
           {streaming ? (
             <TutorMarkdown text={streaming} grammar={grammar} />

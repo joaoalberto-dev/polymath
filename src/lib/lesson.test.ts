@@ -41,20 +41,20 @@ describe("lesson", () => {
   });
 
   test("starts an exercise over untouched code without a draft", () => {
-    expect(startExercise([], "template", "next", "template")).toEqual({ lesson: [], code: "next" });
+    expect(startExercise([], "", "next")).toEqual({ lesson: [], code: "next" });
     const lesson = [exerciseReply("first")];
-    expect(startExercise(lesson, "first", "next", "template")).toEqual({ lesson, code: "next" });
+    expect(startExercise(lesson, "first", "next")).toEqual({ lesson, code: "next" });
     const submitted: LessonEntry[] = [
       ...lesson,
       { type: "submission", code: "mine", report: null },
     ];
-    expect(startExercise(submitted, "mine", "next", "template").lesson).toEqual(submitted);
-    expect(startExercise([], "next", "next", "template").lesson).toEqual([]);
+    expect(startExercise(submitted, "mine", "next").lesson).toEqual(submitted);
+    expect(startExercise([], "next", "next").lesson).toEqual([]);
   });
 
   test("keeps edited code as a draft", () => {
     const lesson = [exerciseReply("first")];
-    expect(startExercise(lesson, "edited", "next", "template")).toEqual({
+    expect(startExercise(lesson, "edited", "next")).toEqual({
       lesson: [...lesson, { type: "draft", code: "edited" }],
       code: "next",
     });

@@ -3,15 +3,17 @@ import { describe, expect, test } from "vitest";
 import {
   activeSnippet,
   createCollection,
+  createLesson,
   createSnippet,
   loadSnippets,
   openSharedSnippet,
   saveSnippets,
+  type Snippet,
   type SnippetAction,
   snippetReducer,
 } from "./snippets";
 import { LANGUAGES } from "@/lib/languages";
-import { exerciseOf, type LessonEntry } from "@/lib/lesson";
+import { exerciseOf } from "@/lib/lesson";
 import { memoryStorage } from "@/test/memory-storage";
 
 describe("snippets storage", () => {
@@ -47,21 +49,27 @@ describe("snippets storage", () => {
     expect(loadSnippets(storage)).toEqual([{ ...legacy, language: "react" }]);
   });
 
-  test("loads snippets saved before the tutor existed without a lesson", () => {
-    const { lesson: _, ...legacy } = createSnippet("legacy");
+  test("loads snippets saved before the tutor existed as playgrounds", () => {
+    const { mode: _, ...legacy } = createSnippet("legacy");
     const storage = memoryStorage({ "polymath:snippets": JSON.stringify([legacy]) });
-    expect(loadSnippets(storage)).toEqual([{ ...legacy, lesson: [] }]);
+    expect(loadSnippets(storage)).toEqual([{ ...legacy, mode: "playground" }]);
   });
 
-  test("keeps the valid entries of a stored lesson", () => {
+  test("round-trips lessons and keeps the valid entries of a stored lesson", () => {
+    const lesson = createLesson("Lesson", "python");
+    expect(lesson).toMatchObject({ mode: "lesson", code: "", lesson: [] });
     const question = { type: "question", text: "Why?" };
-    const stored = { ...createSnippet("s"), lesson: [question, { type: "shout" }, null] };
+    const stored = { ...lesson, lesson: [question, { type: "shout" }, null] };
     const storage = memoryStorage({ "polymath:snippets": JSON.stringify([stored]) });
     expect(loadSnippets(storage)).toEqual([{ ...stored, lesson: [question] }]);
     const broken = memoryStorage({
       "polymath:snippets": JSON.stringify([{ ...stored, lesson: "none" }]),
     });
     expect(loadSnippets(broken)).toEqual([]);
+    const unknownMode = memoryStorage({
+      "polymath:snippets": JSON.stringify([{ ...stored, mode: "quiz" }]),
+    });
+    expect(loadSnippets(unknownMode)).toEqual([]);
   });
 
   test("drops snippets in a language this version does not know", () => {
@@ -74,15 +82,18 @@ describe("snippets storage", () => {
 });
 
 const languageId = fc.constantFrom(...Object.values(LANGUAGES).map((language) => language.id));
-const snippet = fc.record({
+const snippetBase = fc.record({
   id: fc.constantFrom("a", "b", "c", "d"),
   title: fc.string(),
   language: languageId,
   code: fc.string(),
   updatedAt: fc.nat(),
   shared: fc.boolean(),
-  lesson: fc.constant<LessonEntry[]>([]),
 });
+const snippet: fc.Arbitrary<Snippet> = fc.oneof(
+  snippetBase.map((base) => ({ ...base, mode: "playground" as const })),
+  snippetBase.map((base) => ({ ...base, mode: "lesson" as const, lesson: [] })),
+);
 const reply = fc.oneof(
   fc.string(),
   fc
@@ -231,7 +242,7 @@ describe("snippetReducer", () => {
   });
 
   test("learn adds to the lesson of the snippet it names", () => {
-    const first = createSnippet("First", "typescript", "let a = 1;");
+    const first = { ...createLesson("First", "typescript"), code: "let a = 1;" };
     const second = createSnippet("Second");
     let state = createCollection([first, second], first);
     const question = { type: "question" as const, text: "Why?" };
@@ -250,8 +261,26 @@ describe("snippetReducer", () => {
     ]);
   });
 
+  test("a playground has no lesson to add to", () => {
+    const playground = createSnippet("Playground");
+    const state = createCollection([playground], playground);
+    const question = { type: "question" as const, text: "Why?" };
+    expect(
+      snippetReducer(state, { type: "learn", id: playground.id, entry: question, now: 2 }),
+    ).toEqual(state);
+    expect(
+      snippetReducer(state, {
+        type: "reply",
+        id: playground.id,
+        text: "Hi",
+        complete: true,
+        now: 2,
+      }),
+    ).toEqual(state);
+  });
+
   test("a complete reply with an exercise loads it into the editor", () => {
-    const fresh = createSnippet("Fresh", "typescript");
+    const fresh = createLesson("Fresh", "typescript");
     const text = "Try:\n```exercise\nlet n = 0;\n```";
     const state = snippetReducer(createCollection([fresh], fresh), {
       type: "reply",
@@ -269,7 +298,7 @@ describe("snippetReducer", () => {
   });
 
   test("a reply cut short keeps its text but not its exercise", () => {
-    const fresh = createSnippet("Fresh", "typescript");
+    const fresh = createLesson("Fresh", "typescript");
     const text = "Try:\n```exercise\nlet n";
     const state = snippetReducer(createCollection([fresh], fresh), {
       type: "reply",
@@ -296,14 +325,14 @@ describe("snippetReducer", () => {
           const before = activeSnippet(state);
           state = snippetReducer(state, next);
           const after = state.snippets.find((s) => s.id === before.id);
-          if (!after || next.type !== "reply" || after.code === before.code) continue;
+          if (before.mode !== "lesson" || after?.mode !== "lesson") continue;
+          if (next.type !== "reply" || after.code === before.code) continue;
           const kept = after.lesson.some(
             (entry) =>
               (entry.type === "draft" || entry.type === "submission") && entry.code === before.code,
           );
           const unedited =
-            before.code === LANGUAGES[before.language].template ||
-            before.lesson.some((entry) => exerciseOf(entry) === before.code);
+            before.code === "" || before.lesson.some((entry) => exerciseOf(entry) === before.code);
           expect(kept || unedited).toBe(true);
         }
       }),

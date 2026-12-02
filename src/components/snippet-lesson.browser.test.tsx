@@ -62,14 +62,14 @@ function workspace(key = "workspace") {
   );
 }
 
-async function renderTypeScriptSnippet() {
+async function renderTypeScriptLesson() {
   const screen = await render(workspace());
   await screen.getByRole("button", { name: "New snippet" }).click();
-  await page.getByRole("menuitem", { name: "TypeScript", exact: true }).click();
+  await page.getByRole("menuitem", { name: "TypeScript with tutor" }).click();
   return screen;
 }
 
-async function ask(screen: Awaited<ReturnType<typeof renderTypeScriptSnippet>>, text: string) {
+async function ask(screen: Awaited<ReturnType<typeof renderTypeScriptLesson>>, text: string) {
   const composer = screen.getByRole("textbox", { name: "Ask the tutor" });
   await expect.element(composer).toBeEnabled();
   await composer.fill(text);
@@ -85,28 +85,51 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("asks the tutor, streams the reply and loads its exercise into the editor", async () => {
+test("a lesson starts with an invitation and no editor", async () => {
+  mockTutorApi([]);
+  const screen = await renderTypeScriptLesson();
+  await expect.element(screen.getByText("What do you want to learn?")).toBeVisible();
+  await expect.element(screen.getByRole("textbox", { name: "Code" })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("button", { name: "Lesson 2" })).toBeVisible();
+});
+
+test("asks the tutor, then shows the exercise in an editor below the reply", async () => {
+  let finishReply = () => {};
   const chats = mockTutorApi([
-    replyWith("Sums add **numbers**.\n\n", "```exercise\n", `${EXERCISE}\n`, "```"),
+    () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            const encoder = new TextEncoder();
+            controller.enqueue(encoder.encode(delta("Sums add **numbers**.\n\n")));
+            finishReply = () => {
+              controller.enqueue(encoder.encode(delta(`\`\`\`exercise\n${EXERCISE}\n\`\`\``)));
+              controller.close();
+            };
+          },
+        }),
+      ),
   ]);
-  const screen = await renderTypeScriptSnippet();
-  const editor = screen.getByRole("textbox", { name: "Code" }).element();
-  if (!(editor instanceof HTMLTextAreaElement)) throw new Error("The editor is a textarea");
-  const template = editor.value;
+  const screen = await renderTypeScriptLesson();
 
   await ask(screen, "Teach me sums");
 
   await expect.element(screen.getByText("Teach me sums")).toBeVisible();
   await expect.element(screen.getByText("numbers", { exact: true })).toBeVisible();
-  await expect.element(screen.getByRole("textbox", { name: "Code" })).toHaveValue(EXERCISE);
+  await expect.element(screen.getByRole("textbox", { name: "Code" })).not.toBeInTheDocument();
+  finishReply();
+
+  const editor = screen.getByRole("textbox", { name: "Code" });
+  await expect.element(editor).toHaveValue(EXERCISE);
   await expect.element(screen.getByRole("button", { name: "Submit code" })).toBeVisible();
   await expect.element(screen.getByRole("textbox", { name: "Ask the tutor" })).toHaveValue("");
+  const reply = screen.getByText("numbers", { exact: true }).element();
+  expect(reply.compareDocumentPosition(editor.element())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
   const [chat] = chats;
   expect(chat?.model).toBe(modelsFor("free").default);
   expect(chat?.messages[0]?.role).toBe("system");
   expect(chat?.messages[0]?.content).toContain("practices TypeScript");
-  expect(chat?.messages[0]?.content).toContain(template);
   expect(chat?.messages.at(-1)).toEqual({ role: "user", content: "Teach me sums" });
 });
 
@@ -115,7 +138,7 @@ test("submits the code with its run and shows the feedback", async () => {
     replyWith(`Try it:\n\`\`\`exercise\n${EXERCISE}\n\`\`\``),
     replyWith("Close: `total` never changes."),
   ]);
-  const screen = await renderTypeScriptSnippet();
+  const screen = await renderTypeScriptLesson();
   await ask(screen, "Teach me sums");
   const editor = screen.getByRole("textbox", { name: "Code" });
   await expect.element(editor).toHaveValue(EXERCISE);
@@ -126,7 +149,13 @@ test("submits the code with its run and shows the feedback", async () => {
   await screen.getByRole("button", { name: "Submit code" }).click();
 
   await expect.element(screen.getByText("You submitted")).toBeVisible();
-  await expect.element(screen.getByText(/total\s*never changes/)).toBeVisible();
+  const feedback = screen.getByText(/total\s*never changes/);
+  await expect.element(feedback).toBeVisible();
+  const cell = screen.getByRole("textbox", { name: "Code" });
+  await expect.element(cell).toHaveValue('console.log("sum", 1 + 2);\nthrow new Error("not yet");');
+  expect(feedback.element().compareDocumentPosition(cell.element())).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
   const submission = chats[1]?.messages.at(-1)?.content ?? "";
   expect(submission).toContain('throw new Error("not yet");');
   expect(submission).toContain("not yet");
@@ -135,7 +164,7 @@ test("submits the code with its run and shows the feedback", async () => {
 
 test("keeps the lesson with the snippet across reloads", async () => {
   mockTutorApi([replyWith("Loops repeat code.")]);
-  const screen = await renderTypeScriptSnippet();
+  const screen = await renderTypeScriptLesson();
   await ask(screen, "What is a loop?");
   await expect.element(screen.getByText("Loops repeat code.")).toBeVisible();
 
@@ -147,7 +176,7 @@ test("keeps the lesson with the snippet across reloads", async () => {
 
 test("stops a streaming reply and keeps what arrived", async () => {
   mockTutorApi([(_, signal) => sse([delta("Half an ans")], signal, true)]);
-  const screen = await renderTypeScriptSnippet();
+  const screen = await renderTypeScriptLesson();
   await ask(screen, "Explain closures");
   await expect.element(screen.getByText("Half an ans")).toBeVisible();
 
@@ -160,7 +189,7 @@ test("stops a streaming reply and keeps what arrived", async () => {
 
 test("explains a missing key", async () => {
   mockTutorApi([() => Response.json({ error: "missing-token" }, { status: 401 })]);
-  const screen = await renderTypeScriptSnippet();
+  const screen = await renderTypeScriptLesson();
   await ask(screen, "Hello?");
   await expect
     .element(screen.getByRole("alert"))
@@ -171,7 +200,7 @@ test("remembers the chosen model", async () => {
   const chats = mockTutorApi([replyWith("Hi.")]);
   const [, other] = modelsFor("free").models;
   if (!other) throw new Error("The free tier needs at least two models");
-  const screen = await renderTypeScriptSnippet();
+  const screen = await renderTypeScriptLesson();
 
   await screen.getByRole("button", { name: modelsFor("free").models[0]?.label }).click();
   await page.getByRole("menuitemradio", { name: other.label }).click();
@@ -184,7 +213,7 @@ test("remembers the chosen model", async () => {
 
 test("disables the composer when the tutor API is unavailable", async () => {
   mockTutorApi([], new Response("Not found", { status: 404 }));
-  const screen = await renderTypeScriptSnippet();
+  const screen = await renderTypeScriptLesson();
   const composer = screen.getByRole("textbox", { name: "Ask the tutor" });
   await expect.element(composer).toBeDisabled();
   await expect.element(composer).toHaveAttribute("placeholder", "The tutor is unavailable.");

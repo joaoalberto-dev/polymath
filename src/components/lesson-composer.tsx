@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpIcon, CheckIcon, ChevronDownIcon, SquareIcon } from "lucide-react";
+import { ArrowUpIcon, ChevronDownIcon, SquareIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,21 +17,12 @@ import type { TutorModels } from "@/hooks/use-tutor-models";
 type LessonComposerProps = {
   models: TutorModels;
   busy: boolean;
-  canSubmit: boolean;
   onAsk: (question: string) => void;
-  onSubmit: () => void;
   onStop: () => void;
 };
 
-/** Where the learner asks the tutor a question or hands in their code. */
-export function LessonComposer({
-  models,
-  busy,
-  canSubmit,
-  onAsk,
-  onSubmit,
-  onStop,
-}: LessonComposerProps) {
+/** Where the learner asks the tutor a question and picks the model that answers. */
+export function LessonComposer({ models, busy, onAsk, onStop }: LessonComposerProps) {
   const [draft, setDraft] = useState("");
   const ready = models.status === "ready";
   const question = draft.trim();
@@ -95,24 +86,10 @@ export function LessonComposer({
               Stop
             </Button>
           ) : (
-            <>
-              {canSubmit && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!ready}
-                  onClick={onSubmit}
-                >
-                  <CheckIcon />
-                  Submit code
-                </Button>
-              )}
-              <Button type="submit" size="sm" disabled={!ready || !question}>
-                <ArrowUpIcon />
-                Ask
-              </Button>
-            </>
+            <Button type="submit" size="sm" disabled={!ready || !question}>
+              <ArrowUpIcon />
+              Ask
+            </Button>
           )}
         </div>
       </div>

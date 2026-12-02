@@ -289,10 +289,7 @@ test("centered layout has a draggable width and toggles to full width", async ()
   expect(localStorage.getItem("polymath:pane-width")).toBe(String(dragged));
 
   await screen.getByRole("button", { name: "Full width layout" }).click();
-  const content = panes
-    .element()
-    .closest("[data-slot=lesson-scroller]")!
-    .getBoundingClientRect().width;
+  const content = panes.element().parentElement!.getBoundingClientRect().width;
   expect(width()).toBe(Math.round(content));
   await expect
     .element(screen.getByRole("separator", { name: "Resize width" }))
@@ -334,7 +331,7 @@ test("property: arrow keys resize the width from the last clicked handle", async
   const panes = screen.getByTestId("snippet-panes");
   const [left, right] = screen.getByRole("separator", { name: "Resize width" }).all();
   const handles = { left: left!, right: right! };
-  const container = panes.element().closest<HTMLElement>("[data-slot=lesson-scroller]")!;
+  const container = panes.element().parentElement!;
   const style = getComputedStyle(container);
   const available =
     container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
