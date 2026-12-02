@@ -48,13 +48,15 @@ built for practice:
   - In both, any other bare import loads from esm.sh.
   - **Python**: CPython in WebAssembly (Pyodide, from jsDelivr); `print` goes to the console and
     tracebacks start at the snippet. Packages Pyodide ships (numpy, pandas…) load on import.
+  - **C**: compiled by Clang and LLD in WebAssembly (YoWASP, from jsDelivr) to a WASI program; its
+    stdout and stderr go to the console, and Clang's warnings and errors appear in the preview.
 - Code runs in an iframe with `sandbox="allow-scripts"` and an opaque origin, so snippets cannot
   reach the app's DOM, storage or cookies. Timers from a previous run are cleared before each run.
 - Syntax and runtime errors appear in the preview.
 - The editor is a transparent `textarea` over highlighted code: Tab/Shift+Tab indent, Enter keeps
   indentation, native undo.
 - Known limits: the preview needs internet access (esm.sh, jsDelivr); an infinite loop freezes the
-  tab; Python has no `input()`.
+  tab; Python has no `input()` and C has no stdin; the C compiler is a large first download.
 - Deployed as a static export to Cloudflare Workers. No backend.
 - Engineering rules in `AGENTS.md` are binding (typed, tested, `npm run check` must pass).
 

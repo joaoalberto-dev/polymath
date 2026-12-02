@@ -14,6 +14,9 @@ const PREVIEW_TIMEOUT = 10_000;
 // Pyodide downloads a WebAssembly CPython on the first run.
 const PYTHON_TIMEOUT = 60_000;
 
+// Clang and LLD in WebAssembly download on the first run.
+const C_TIMEOUT = 120_000;
+
 /**
  * The preview is a sandboxed (cross-origin) iframe, which `expect.element` cannot read from the
  * test page. Playwright-driven actions can, so hovering doubles as a "is visible" assertion.
@@ -34,7 +37,7 @@ function renderWorkspace() {
 
 async function newSnippet(screen: Awaited<ReturnType<typeof renderWorkspace>>, language: string) {
   await screen.getByRole("button", { name: "New snippet" }).click();
-  await page.getByRole("menuitem", { name: language }).click();
+  await page.getByRole("menuitem", { name: language, exact: true }).click();
 }
 
 beforeEach(() => {
@@ -249,6 +252,19 @@ test(
     await expect(preview.getByText(/_pyodide/).hover({ timeout: 500 })).rejects.toThrow("Timeout");
   },
 );
+
+test("runs C snippets and shows clang's diagnostics", { timeout: C_TIMEOUT * 2 }, async () => {
+  const screen = await renderWorkspace();
+  await newSnippet(screen, "C");
+  const preview = page.frameLocator(screen.getByTitle("Preview"));
+  await expectInPreview(preview.getByText("5! = 120"), C_TIMEOUT);
+
+  const editor = screen.getByRole("textbox", { name: "Code" });
+  await editor.fill('#include <stdio.h>\nint main(void) { printf("no newline"); }');
+  await expectInPreview(preview.getByText("no newline"));
+  await editor.fill("int main(void) { return y; }");
+  await expectInPreview(preview.getByText(/snippet\.c:1:25: error: use of undeclared/));
+});
 
 test("centered layout has a draggable width and toggles to full width", async () => {
   const screen = await renderWorkspace();
