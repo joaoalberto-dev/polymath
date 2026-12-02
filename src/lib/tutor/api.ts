@@ -18,6 +18,9 @@ const OPENROUTER_API = "https://openrouter.ai/api/v1";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
+/** Compressing proxies (such as `next dev`'s rewrites) hold a stream back until it ends. */
+const UNTRANSFORMED_STREAM = { "Cache-Control": "no-store, no-transform" };
+
 function json(
   body: TokenStatus | ModelList | { error: TutorErrorCode },
   status: number,
@@ -112,7 +115,7 @@ async function forwardChat(chat: ChatRequest, token: string, origin: string, ups
     return new Response(response.body, {
       status: response.status,
       headers: {
-        ...NO_STORE,
+        ...UNTRANSFORMED_STREAM,
         "Content-Type": response.headers.get("Content-Type") ?? "text/event-stream",
       },
     });
