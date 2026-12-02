@@ -96,6 +96,12 @@ test("creates a snippet in the chosen language and shows its console output", as
     .element(screen.getByRole("textbox", { name: "Snippet title" }))
     .toHaveValue("Snippet 2");
   await expect.element(screen.getByRole("button", { name: /Console/ })).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: "Snippet 2" }).getByText(".ts", { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Counter" }).getByText(".tsx", { exact: true }))
+    .toBeVisible();
   const preview = page.frameLocator(screen.getByTitle("Preview"));
   await expectInPreview(preview.getByText("5"));
 

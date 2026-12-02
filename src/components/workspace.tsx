@@ -155,7 +155,12 @@ export function Workspace() {
                       onClick={() => dispatch({ type: "select", id: snippet.id })}
                     >
                       {snippet.shared ? <Share2Icon /> : <FileCodeIcon />}
-                      <span>{snippet.title || "Untitled"}</span>
+                      <span className="flex min-w-0">
+                        <span className="truncate">{snippet.title || "Untitled"}</span>
+                        <span aria-hidden className="shrink-0 text-muted-foreground/60">
+                          {LANGUAGES[snippet.language].fileExtension}
+                        </span>
+                      </span>
                     </SidebarMenuButton>
                     <DeleteSnippetAction
                       title={snippet.title}

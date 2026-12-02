@@ -25,6 +25,7 @@ const OUTPUT: PreviewOutput = "console";
 export const python: Language = {
   id: "python",
   label: "Python",
+  fileExtension: ".py",
   editor: { grammar: "python", tabSize: 4, blockOpeners: "{([:" },
   template: TEMPLATE,
   output: OUTPUT,
