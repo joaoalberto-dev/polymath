@@ -1,7 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
-import { handleTutorApi } from "./api";
+import { handleTutorApi as handle } from "./api";
+import type { ModelTier } from "./model-tier";
 import { CHAT_PATH, type Fetcher, TOKEN_PATH } from "./protocol";
 import { tokenCookie } from "./token-cookie";
+
+const handleTutorApi = (incoming: Request, upstream: Fetcher, tier: ModelTier = "any") =>
+  handle(incoming, upstream, tier);
 
 const ORIGIN = "https://polymath.test";
 const TOKEN = "sk-or-v1-abc123";
@@ -119,6 +123,13 @@ describe("tutor API: token", () => {
   });
 });
 
+const sendOnFreeTier = (body: object) =>
+  handleTutorApi(
+    request(CHAT_PATH, { method: "POST", headers: { Cookie: COOKIE }, body: JSON.stringify(body) }),
+    upstreamReturning(new Response("data: {}\n\n")),
+    "free",
+  );
+
 describe("tutor API: chat", () => {
   const chat = { model: "openai/gpt-5", messages: [{ role: "user", content: "Hi" }] };
 
@@ -172,6 +183,15 @@ describe("tutor API: chat", () => {
       upstreamReturning(new Error("offline")),
     );
     expect(response.status).toBe(502);
+  });
+
+  test("allows only :free models on the free tier", async () => {
+    const paid = await sendOnFreeTier({ ...chat, model: "openai/gpt-5" });
+    expect(paid.status).toBe(403);
+    expect(await paid.json()).toEqual({ error: "model-not-allowed" });
+    expect(
+      (await sendOnFreeTier({ ...chat, model: "meta-llama/llama-3.3-70b-instruct:free" })).status,
+    ).toBe(200);
   });
 
   test("requires a saved token, a valid body and POST", async () => {

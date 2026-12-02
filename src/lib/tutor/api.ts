@@ -8,6 +8,7 @@ import {
   type TokenStatus,
   type TutorErrorCode,
 } from "./protocol";
+import { isModelAllowed, type ModelTier } from "./model-tier";
 import { expiredTokenCookie, readTokenCookie, tokenCookie } from "./token-cookie";
 
 const OPENROUTER_API = "https://openrouter.ai/api/v1";
@@ -113,22 +114,27 @@ async function forwardChat(chat: ChatRequest, token: string, origin: string, ups
   }
 }
 
-async function handleChat(request: Request, upstream: Fetcher) {
+async function handleChat(request: Request, upstream: Fetcher, tier: ModelTier) {
   if (request.method !== "POST") return methodNotAllowed("POST");
   const token = readTokenCookie(request.headers.get("Cookie"));
   if (token === undefined) return fail("missing-token", 401);
   const chat = await readJson(request);
   if (!isChatRequest(chat)) return fail("invalid-request", 400);
+  if (!isModelAllowed(chat.model, tier)) return fail("model-not-allowed", 403);
   return forwardChat(chat, token, new URL(request.url).origin, upstream);
 }
 
-export async function handleTutorApi(request: Request, upstream: Fetcher): Promise<Response> {
+export async function handleTutorApi(
+  request: Request,
+  upstream: Fetcher,
+  tier: ModelTier,
+): Promise<Response> {
   if (request.method !== "GET" && !isSameOrigin(request)) return fail("cross-site", 403);
   switch (new URL(request.url).pathname) {
     case TOKEN_PATH:
       return handleToken(request, upstream);
     case CHAT_PATH:
-      return handleChat(request, upstream);
+      return handleChat(request, upstream, tier);
     default:
       return new Response(null, { status: 404, headers: NO_STORE });
   }

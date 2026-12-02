@@ -4,6 +4,7 @@
   "account_id": "f907f9f02a5bbd4df4e2c66bddbc068c",
   "compatibility_date": "2026-11-01",
   "main": "src/worker/index.ts",
+  "vars": { "MODEL_TIER": "any" },
   "assets": {
     "directory": "./out",
     "not_found_handling": "404-page",

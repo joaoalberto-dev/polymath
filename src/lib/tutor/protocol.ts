@@ -9,6 +9,7 @@ export type TutorErrorCode =
   | "invalid-request"
   | "invalid-token"
   | "missing-token"
+  | "model-not-allowed"
   | "cross-site"
   | "upstream-unavailable";
 
@@ -26,6 +27,7 @@ const TUTOR_ERROR_CODES: readonly string[] = [
   "invalid-request",
   "invalid-token",
   "missing-token",
+  "model-not-allowed",
   "cross-site",
   "upstream-unavailable",
 ] satisfies TutorErrorCode[];

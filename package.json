@@ -5,7 +5,7 @@
   "scripts": {
     "deploy": "next build && wrangler deploy",
     "dev": "next dev",
-    "dev:api": "mkdir -p out && wrangler dev --port 8787",
+    "dev:api": "mkdir -p out && wrangler dev --port 8787 --var MODEL_TIER:free",
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",

@@ -61,12 +61,14 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The AI tutor's API is a Cloudflare Worker (`src/worker/`). To use it in development, also run
 `npm run dev:api` in a second terminal: `next dev` forwards `/api/*` to it on port 8787. Then open
-**Tutor** in the sidebar and paste an [OpenRouter API key](https://openrouter.ai/keys).
+**Tutor** in the sidebar and paste an [OpenRouter API key](https://openrouter.ai/keys). In
+development the tutor only accepts [free models](https://openrouter.ai/models?max_price=0)
+(IDs ending in `:free`).
 
 | Script                  | Description                                  |
 | ----------------------- | -------------------------------------------- |
 | `npm run dev`           | Start the dev server                         |
-| `npm run dev:api`       | Serve the tutor API Worker on port 8787      |
+| `npm run dev:api`       | Serve the tutor API (free models only)       |
 | `npm run build`         | Production build                             |
 | `npm run lint`          | Lint with oxlint                             |
 | `npm run format`        | Format with oxfmt                            |
