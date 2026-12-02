@@ -95,7 +95,8 @@ export function parseMarkdown(source: string): Block[] {
         index += 1;
       }
       index += 1;
-      blocks.push({ type: "code", info, code: code.join("\n") });
+      // Models sometimes leave a stray fence after a block; a block without code shows nothing.
+      if (!code.every(isBlank)) blocks.push({ type: "code", info, code: code.join("\n") });
     } else if (heading) {
       blocks.push({ type: "heading", children: parseInline(heading[1] ?? "") });
       index += 1;
