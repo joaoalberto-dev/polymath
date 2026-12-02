@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { LessonEntry } from "@/lib/lesson";
 import {
@@ -8,6 +9,7 @@ import {
   MAX_LESSON_MESSAGES,
   MAX_LINE_LENGTH,
 } from "./prompt";
+import { MENTOR_ROLE } from "./mentor";
 
 const context = (overrides: Partial<LessonContext> = {}): LessonContext => ({
   language: { label: "TypeScript", fileExtension: ".ts" },
@@ -25,10 +27,23 @@ describe("tutor prompt", () => {
     expect(rest).toEqual([]);
     expect(system?.role).toBe("system");
     expect(system?.content).toContain("practices TypeScript");
-    expect(system?.content).toContain("info string is `exercise`");
+    expect(system?.content).toContain("info string is exactly `exercise`");
+    expect(system?.content).toContain("```exercise\n// starting code in TypeScript\n```");
     expect(system?.content).toContain("```\nlet a = 1;\n```");
     expect(system?.content).toContain("Error:\nTypeError: x");
     expect(system?.content).toContain("[log] hi");
+  });
+
+  test("property: the instructions always carry the mentor role and keep solutions out of exercises", () => {
+    fc.assert(
+      fc.property(fc.string(), fc.string(), (label, code) => {
+        const [system] = buildChatMessages(
+          context({ language: { label, fileExtension: ".x" }, code }),
+        );
+        expect(system?.content.startsWith(MENTOR_ROLE)).toBe(true);
+        expect(system?.content).toContain("It is a scaffold, never a solution");
+      }),
+    );
   });
 
   test("fences code with more backticks than it contains", () => {
