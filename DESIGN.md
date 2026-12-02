@@ -223,6 +223,8 @@ The workspace has two layouts:
 - **Centered** (default): the Desk with 40px padding on all sides (16px below 768px, where the width grips are hidden because the column already fills the screen). The preview and editor stack vertically in a column 600px wide by default. The width is adjustable by dragging the side grips or with the keyboard, and it is remembered. A 40px transparent gap between the cards is the vertical splitter. Each card starts at 50% and can go down to 10%.
 - **Full width:** the cards lose their frame and fill the content area edge to edge, split by a hairline.
 
+In both layouts the workspace is a notebook that scrolls: a snippet's lesson sits on a card above the preview and editor, which together always fill the visible height, so a snippet opens on its code with the lesson above. The composer stays below the scrolling area, as a card the column's width (a strip with a hairline on top in full width).
+
 Spacing follows a 4px base. Common steps are 8px, 12px, 16px, 20px, 24px (inside the editor and preview) and 40px (around the desk and between the cards).
 
 ## Elevation & Depth
@@ -283,6 +285,12 @@ A transparent textarea layered exactly over syntax-highlighted code. Text is Gei
 ### Preview and Console
 
 The preview is a sandboxed iframe that follows the app theme through `light-dark()`. It renders with system UI fonts and 24px padding. Errors appear as a red-tinted panel (8px radius, monospace 12px) inset 16px. The console slides up from the bottom (up to 40% of the height) as monospace 12px lines divided by hairlines. Warnings get an amber tint and errors a red tint. When empty it shows "No console output" in grey. When a snippet runs but exports no component, the preview says so in grey 13px text ("Nothing to render. Export a component as default, or open the console to see logs.") instead of staying blank. The preview background matches the card, and its scrollbars are thin and neutral like the app's.
+
+### Lesson Thread and Composer
+
+The lesson reads like notes on a page, not a chat: no bubbles and no avatars. Each step has a 12px Graphite label (You, Tutor, You submitted) over 14px text. Tutor replies render a small Markdown subset (paragraphs, lists, bold, italics, inline code on a Margin Grey fill, code blocks). Code blocks are read-only, highlighted like the editor, framed by a hairline with an 8px radius; the exercise block carries an "Exercise" caption. A submission adds a one-line summary of its run in Graphite. Code an exercise replaced folds away under "Your earlier code". While a reply streams it shows "Thinking…" in Graphite until its first words; failures are one line of Sealing Wax text.
+
+The composer is a borderless textarea that grows with its text ("Ask the tutor…"; Enter sends, Shift+Enter breaks the line), with a ghost model picker on the left and Submit code (outline) and Ask (solid) on the right. Stop replaces them while a reply streams.
 
 ### Resize Grips
 

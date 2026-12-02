@@ -62,6 +62,11 @@ built for practice:
 - The tutor uses the learner's own OpenRouter API key, entered in the sidebar's Tutor menu. It is
   checked with OpenRouter and kept in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie scoped to
   `/api/tutor`, so neither page scripts nor snippets can read it.
+- Each snippet can be a lesson: a question, an explanation, an exercise loaded into the editor, a
+  submission and the tutor's review, and so on. The tutor sees the snippet's language, code and the
+  last run's error and console. The lesson is stored with the snippet in `localStorage`, never in
+  share links, and code an exercise replaces is kept in the lesson. A short list of models is
+  offered (free ones in development) and the choice is remembered per browser.
 - Engineering rules in `AGENTS.md` are binding (typed, tested, `npm run check` must pass).
 
 ## Brand Commitments
